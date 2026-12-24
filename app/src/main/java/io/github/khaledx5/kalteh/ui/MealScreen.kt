@@ -130,7 +130,7 @@ fun MealScreen(model: AppViewModel, diary: Diary, date: LocalDate, meal: Meal, o
         }
     }
     if (askTime) {
-        TimeDialog(shownTime.toLocalTime(), { askTime = false }) {
+        TimeDialog(texts.whenEaten, shownTime.toLocalTime(), { askTime = false }) {
             pickedTime = at(date, it)
             askTime = false
         }
@@ -193,13 +193,13 @@ private fun SlotPicker(state: SlotState, picked: Map<String, Int>, onCount: (Str
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun TimeDialog(start: LocalTime, onClose: () -> Unit, onPick: (LocalTime) -> Unit) {
+fun TimeDialog(title: String, start: LocalTime, onClose: () -> Unit, onPick: (LocalTime) -> Unit) {
     val texts = LocalTexts.current
     val state = rememberTimePickerState(start.hour, start.minute, is24Hour = false)
     AlertDialog(
         onDismissRequest = onClose,
-        title = { Text(texts.whenEaten) },
-        text = { TimeInput(state) },
+        title = { Text(title) },
+        text = { InAppLanguage { TimeInput(state) } },
         confirmButton = { Button({ onPick(LocalTime.of(state.hour, state.minute)) }) { Text(texts.ok) } },
         dismissButton = { TextButton(onClose) { Text(texts.cancel) } },
     )

@@ -21,7 +21,7 @@ private val arabicDays = mapOf(
 /** Every sentence of the app in both languages, side by side, so none can be left without its pair. */
 class Texts(val language: Language) {
     private val isArabic = language == Language.ARABIC
-    private val locale = if (isArabic) Locale.forLanguageTag("ar-EG-u-nu-latn") else Locale.ENGLISH
+    val locale: Locale = if (isArabic) Locale.forLanguageTag("ar-EG-u-nu-latn") else Locale.ENGLISH
     private val dayFormat = DateTimeFormatter.ofPattern("EEEE d/M", locale)
     private val clockFormat = DateTimeFormatter.ofPattern("h:mm a", locale)
     private val shortClockFormat = DateTimeFormatter.ofPattern("h:mm", locale)

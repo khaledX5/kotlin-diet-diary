@@ -1,5 +1,7 @@
 package io.github.khaledx5.kalteh.ui
 
+import android.content.res.Configuration
+import android.view.ContextThemeWrapper
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
@@ -8,8 +10,11 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
@@ -69,6 +74,7 @@ private fun TextStyle.cairo(weight: FontWeight? = null) = copy(fontFamily = fami
 
 private val type = Typography().run {
     copy(
+        headlineLarge = headlineLarge.cairo(FontWeight.Bold),
         headlineMedium = headlineMedium.cairo(FontWeight.Bold), headlineSmall = headlineSmall.cairo(FontWeight.Bold),
         titleLarge = titleLarge.cairo(FontWeight.Bold), titleMedium = titleMedium.cairo(FontWeight.Bold),
         titleSmall = titleSmall.cairo(FontWeight.Bold), bodyLarge = bodyLarge.cairo(), bodyMedium = bodyMedium.cairo(),
@@ -88,4 +94,21 @@ fun KaltEhTheme(dark: Boolean, texts: Texts, content: @Composable () -> Unit) {
     MaterialTheme(if (dark) darkColors else lightColors, shapes, type) {
         CompositionLocalProvider(LocalLayoutDirection provides direction, LocalTexts provides texts, content = content)
     }
+}
+
+/** Ready-made pickers bring their own words in the phone's language: this gives them the app's language. */
+@Composable
+fun InAppLanguage(content: @Composable () -> Unit) {
+    val base = LocalContext.current
+    val configuration = LocalConfiguration.current
+    val locale = LocalTexts.current.locale
+    val localized = remember(base, configuration, locale) {
+        val changed = Configuration(configuration).apply { setLocale(locale) }
+        ContextThemeWrapper(base, 0).apply { applyOverrideConfiguration(changed) }
+    }
+    CompositionLocalProvider(
+        LocalContext provides localized,
+        LocalConfiguration provides localized.resources.configuration,
+        content = content,
+    )
 }

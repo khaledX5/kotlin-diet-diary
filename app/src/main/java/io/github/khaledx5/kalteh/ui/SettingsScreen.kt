@@ -171,9 +171,9 @@ private fun MealTimeDialog(meal: Meal, onClose: () -> Unit, onSave: (LocalTime, 
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 Text(texts.mealFrom, style = MaterialTheme.typography.titleSmall)
-                TimeInput(start)
+                InAppLanguage { TimeInput(start) }
                 Text(texts.mealTo, style = MaterialTheme.typography.titleSmall)
-                TimeInput(end)
+                InAppLanguage { TimeInput(end) }
             }
         },
         confirmButton = {
