@@ -34,13 +34,26 @@ fun suggest(diary: Diary, date: LocalDate, variant: Variant, picks: Picks, rando
     }
 }
 
+/** A day that follows [plan] to the letter, to show how it looks on the plate. */
+fun sampleDay(plan: Plan): DayLog {
+    val nothingEaten = Diary(plan = plan)
+    val day = LocalDate.ofEpochDay(0)
+    return DayLog(
+        plan.meals.associate { meal ->
+            val variant = meal.variants.first()
+            val picks = suggest(nothingEaten, day, variant, emptyMap(), Random(0))
+            meal.id to mealLog(meal, variant, picks, day.atStartOfDay().toString(), "", false)
+        },
+    )
+}
+
 fun mealLog(meal: Meal, variant: Variant, picks: Picks, time: String, other: String, ready: Boolean): MealLog {
     val states = slotStates(variant, picks)
     val foods = variant.slots.flatMap { slot ->
         slot.options.mapNotNull { food ->
             picks[slot.id]?.get(food.id)?.takeIf {
                 it > 0
-            }?.let { EatenFood(slot.id, food.id, food.name, food.amount, it) }
+            }?.let { EatenFood(slot.id, food.id, food.name, food.amount, it, food.art) }
         }
     }
     return MealLog(

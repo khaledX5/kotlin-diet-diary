@@ -1,5 +1,6 @@
 <paths>
     <files-path name="plan" path="plan/" />
     <files-path name="body" path="body/" />
+    <cache-path name="plans" path="plans/" />
     <cache-path name="reports" path="reports/" />
 </paths>

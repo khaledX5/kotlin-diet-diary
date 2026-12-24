@@ -427,8 +427,14 @@ class Texts(val language: Language) {
         return listOfNotNull(hours, rest).joinToString(t(" و", " "))
     }
 
+    val reminderWithoutMeal = t(
+        "وجبته مش في الخطة، فمش هيرن. افتحه واختار وجبة.",
+        "Its meal is not in the plan, so it will not ring. Open it and pick a meal.",
+    )
+
     fun reminderTime(reminder: Reminder, plan: Plan): String {
         val meal = plan.meals.find { it.id == reminder.afterMeal }?.name
+        if (meal == null && reminder.afterMeal != null) return reminderWithoutMeal
         if (meal !=
             null
         ) {
@@ -486,9 +492,60 @@ class Texts(val language: Language) {
     fun count(name: String, count: Int) = "$name: $count"
 
     // Plan
-    val doctorsPlan = t("نظام الدكتورة", "The doctor's plan")
-    val planChanged = t("الدكتورة عدّلت النظام؟", "Did the doctor change the plan?")
-    val stepPhoto = t("1. اختار صورة الورقة الجديدة.", "1. Pick a photo of the new sheet.")
+    val doctorsPlan = t("خطتك", "Your plan")
+    val addPlan = t("ضيف خطتك", "Add your plan")
+    val changePlan = t("غيّر الخطة", "Change the plan")
+    val noPlanYet = t("لسه مفيش خطة أكل", "No food plan yet")
+    val noPlanHint = t(
+        "صوّر ورقة الدكتور، أو افتح ملف خطة اتبعتلك، أو اكتبها بنفسك.",
+        "Take a photo of the doctor's sheet, open a plan file you were sent, or write it yourself.",
+    )
+    val planWays = listOf(t("من صورة", "From a photo"), t("من ملف", "From a file"), t("أكتبها", "Write it"))
+    val photoOf = listOf(t("خطة جديدة", "A new plan"), t("تعديل على خطتي", "Changes to my plan"))
+    val fileHint = t(
+        "اختار ملف الخطة اللي وصلك من التطبيق ده. هتراجعها قبل ما تتحفظ.",
+        "Pick a plan file that was sent from this app. You will check it before it is saved.",
+    )
+    val pickFile = t("اختار الملف", "Pick the file")
+    val writeHint = t("ضيف وجبة، وجواها الأصناف والكميات.", "Add a meal, then its foods and amounts.")
+    val sharePlan = t("ابعت الخطة كملف", "Send the plan as a file")
+    val sharePlanHint = t(
+        "اللي يوصله الملف يفتحه من التطبيق، من \"من ملف\". الملف فيه الخطة بس، من غير تسجيلاتك.",
+        "Whoever gets it opens it in this app with \"From a file\". It holds the plan only, none of your logs.",
+    )
+    val shareFailed = t("ملف الخطة ما اتعملش. جرّب تاني.", "The plan file could not be made. Try again.")
+    val checkPlan = t("راجع الخطة", "Check the plan")
+    val checkPlanHint = t(
+        "دي خطتك على الطبق. راجع كل صنف وكمية على الأصل قبل ما تحفظ.",
+        "This is your plan on the plate. Check every food and amount against the original before you save.",
+    )
+    val replacesPlan =
+        t("هتحل محل خطتك الحالية، وتقدر ترجّعها بعدين.", "It replaces your plan. You can bring that back.")
+    val planNotes = t("نصايح الخطة", "Advice of the plan")
+    val addPlanMeal = t("+ ضيف وجبة للخطة", "+ Add a meal to the plan")
+    val newPlanMeal = t("وجبة جديدة", "New meal")
+    val usualMeals = listOf(
+        t("الفطار", "Breakfast"),
+        t("سناك", "Snack"),
+        t("الغدا", "Lunch"),
+        t("العشا", "Dinner"),
+    )
+    val deletePlanMeal = t("امسح الوجبة من الخطة", "Delete this meal from the plan")
+    val deletePlanMealHint = t("تسجيلات الأيام اللي فاتت هتفضل موجودة.", "What you logged before stays.")
+    val slotName = t("اسم الجزء، زي البروتين", "Part name, such as protein")
+    val slotNeeded = t("المطلوب منه", "How many are needed")
+    val addSlot = t("+ ضيف جزء للوجبة", "+ Add a part to the meal")
+    val slotHint = t(
+        "كل جزء فيه البدايل اللي بتختار منها، زي: فراخ أو سمك.",
+        "Each part holds the foods you choose between, such as chicken or fish.",
+    )
+    val deleteSlot = t("امسح الجزء", "Delete the part")
+    val addFood = t("+ ضيف صنف", "+ Add a food")
+    val foodWorth = t("بيتحسب بكام", "Counts as")
+    val addVariant = t("+ اختيار تاني للوجبة", "+ Another choice for the meal")
+    val variantName = t("اسم الاختيار", "Name of the choice")
+    val deleteVariant = t("امسح الاختيار ده", "Delete this choice")
+    val stepPhoto = t("1. اختار صورة الخطة.", "1. Pick a photo of the plan.")
     val pickPhoto = t("اختار الصورة", "Pick the photo")
     val changePhoto = t("غيّر الصورة", "Change the photo")
     val pickedPhoto = t("الصورة اللي اخترتها", "The photo you picked")
@@ -501,8 +558,9 @@ class Texts(val language: Language) {
         "3. انسخ رده كله، وارجع هنا. هتراجعه قبل ما يتحفظ.",
         "3. Copy the whole answer and come back. You will check it before it is saved.",
     )
-    val pasteAnswer = t("الصق الرد وحدّث النظام", "Paste the answer and update")
+    val pasteAnswer = t("الصق الرد وراجع الخطة", "Paste the answer and check it")
     val noChanges = t("مفيش أي تغيير عن النظام الحالي.", "Nothing differs from the current plan.")
+    val outsidePlan = t("مش في الخطة الحالية", "Not in the current plan")
     val planUpdated = t("النظام اتحدّث", "The plan is updated")
     val restorePlan = t("رجّع النظام اللي قبله", "Bring back the plan before it")
     val tapToEdit = t("دوس على أي صنف عشان تعدّله", "Tap any food to edit it")
@@ -514,6 +572,8 @@ class Texts(val language: Language) {
     val foodAmount = t("الكمية", "Amount")
     val waitsForAnswer = t("مستني تأكيد الدكتورة", "Waits for the doctor's answer")
     val waitsTag = t(" (مستني تأكيد)", " (waits for an answer)")
+
+    fun variantNumber(number: Int) = t("اختيار $number", "Choice $number")
 
     fun lastChange(date: String?) = t("آخر تعديل للنظام: ", "Last change: ") + date.orEmpty()
 
@@ -579,8 +639,14 @@ class Texts(val language: Language) {
         "الرد ناقص أو شكله اتغيّر. انسخه كله من أوله لآخره.",
         "The answer is cut or changed. Copy it from start to end.",
     )
-    val emptyPart = t("فيه وجبة أو جزء فاضي أو متكرر في الرد.", "A meal or a part is empty or repeated in the answer.")
-    val badFood = t("فيه صنف من غير اسم أو كمية غلط في الرد.", "A food has no name or a wrong amount in the answer.")
+    val emptyPart = t("فيه وجبة أو جزء فاضي أو متكرر في الخطة.", "A meal or a part of the plan is empty or repeated.")
+    val badFood = t("فيه صنف من غير اسم أو رقمه غلط في الخطة.", "A food of the plan has no name or a wrong number.")
+    val planTooBig = t("الخطة دي أكبر من اللي التطبيق بيعرضه.", "This plan is bigger than the app can show.")
+    val notPlanFile = t("الملف ده مش خطة من التطبيق، أو ناقص.", "This is not a plan file of this app, or it is cut.")
+    val newerPlanFile = t(
+        "الخطة دي من نسخة أحدث. حدّث التطبيق وافتحها تاني.",
+        "This plan is from a newer version. Update the app and open it again.",
+    )
     val badRules = t("قواعد المياه أو المواعيد مش منطقية.", "The water or time rules do not make sense.")
 
     companion object {

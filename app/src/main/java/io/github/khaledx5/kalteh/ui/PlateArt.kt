@@ -3,7 +3,9 @@ package io.github.khaledx5.kalteh.ui
 import androidx.annotation.DrawableRes
 import io.github.khaledx5.kalteh.R
 import io.github.khaledx5.kalteh.domain.EatenFood
+import io.github.khaledx5.kalteh.domain.FoodArt
 import io.github.khaledx5.kalteh.domain.MealLog
+import io.github.khaledx5.kalteh.domain.artFor
 
 private const val MAX_PIECES = 4
 
@@ -31,7 +33,29 @@ private val bySlot = mapOf(
 )
 
 @DrawableRes
-private fun artOf(food: EatenFood): Int = byFood[food.foodId] ?: bySlot[food.slotId] ?: R.drawable.food_leaf
+private fun drawableOf(art: FoodArt): Int = when (art) {
+    FoodArt.BREAD -> R.drawable.food_bread
+    FoodArt.CARROT -> R.drawable.food_carrot
+    FoodArt.CHEESE -> R.drawable.food_cheese
+    FoodArt.CHICKEN -> R.drawable.food_chicken
+    FoodArt.CORN -> R.drawable.food_corn
+    FoodArt.CUCUMBER -> R.drawable.food_cucumber
+    FoodArt.EGG -> R.drawable.food_egg
+    FoodArt.EGGPLANT -> R.drawable.food_eggplant
+    FoodArt.FISH -> R.drawable.food_fish
+    FoodArt.FOUL -> R.drawable.food_foul
+    FoodArt.GREENS -> R.drawable.food_greens
+    FoodArt.LEAF -> R.drawable.food_leaf
+    FoodArt.LEMON -> R.drawable.food_lemon
+    FoodArt.RICE -> R.drawable.food_rice
+    FoodArt.TOMATO -> R.drawable.food_tomato
+    FoodArt.YOGURT -> R.drawable.food_yogurt
+}
+
+@DrawableRes
+private fun artOf(food: EatenFood): Int =
+    (food.art ?: artFor(food.name).takeIf { food.foodId !in byFood })?.let(::drawableOf)
+        ?: byFood[food.foodId] ?: bySlot[food.slotId] ?: R.drawable.food_leaf
 
 /** The pictures of what was really logged: a half-logged meal leaves its part of the plate half empty. */
 fun pieces(log: MealLog?): List<Int> = log?.foods.orEmpty().map(::artOf).distinct().take(MAX_PIECES)

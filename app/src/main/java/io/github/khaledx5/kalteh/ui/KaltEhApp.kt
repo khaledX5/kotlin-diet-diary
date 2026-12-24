@@ -38,6 +38,8 @@ import io.github.khaledx5.kalteh.domain.isOwnMeal
 import java.time.LocalDate
 import java.time.LocalDateTime
 
+private const val PLAN_TAB = 3
+
 private val tabs =
     listOf(
         R.drawable.ic_home to Texts::tabToday,
@@ -62,6 +64,7 @@ private fun MainScreens(model: AppViewModel) {
     var dateText by rememberSaveable { mutableStateOf(today.toString()) }
     var tab by rememberSaveable { mutableStateOf(0) }
     var mealId by rememberSaveable { mutableStateOf<String?>(null) }
+    var planMealId by rememberSaveable { mutableStateOf<String?>(null) }
     var medicineId by rememberSaveable { mutableStateOf<String?>(null) }
     var reminderId by rememberSaveable { mutableStateOf<String?>(null) }
     var bodyOpen by rememberSaveable { mutableStateOf(false) }
@@ -86,6 +89,7 @@ private fun MainScreens(model: AppViewModel) {
     }
     val close = {
         mealId = null
+        planMealId = null
         medicineId = null
         reminderId = null
         bodyOpen = false
@@ -93,9 +97,11 @@ private fun MainScreens(model: AppViewModel) {
 
     val meal = diary.plan.meals.find { it.id == mealId }
     val ownMeal = mealId?.takeIf(::isOwnMeal)
+    val planMeal = planMealId
     val medicine = medicineId
     val reminder = reminderId
-    val pageOpen = meal != null || ownMeal != null || medicine != null || reminder != null || bodyOpen
+    val pageOpen =
+        meal != null || ownMeal != null || planMeal != null || medicine != null || reminder != null || bodyOpen
     BackHandler(pageOpen || tab != 0) { if (pageOpen) close() else tab = 0 }
     Scaffold(
         snackbarHost = { SnackbarHost(snack) },
@@ -117,6 +123,8 @@ private fun MainScreens(model: AppViewModel) {
 
                 ownMeal != null -> OwnMealScreen(model, diary, date, ownMeal, close)
 
+                planMeal != null -> PlanMealScreen(model, diary, planMeal, today, close)
+
                 medicine != null -> MedicineScreen(model, diary, medicine, date, close)
 
                 reminder != null -> ReminderScreen(model, diary, reminder, close)
@@ -132,6 +140,7 @@ private fun MainScreens(model: AppViewModel) {
                     { mealId = it },
                     { medicineId = it },
                     { bodyOpen = true },
+                    { tab = PLAN_TAB },
                     todayScroll,
                 )
 
@@ -139,7 +148,7 @@ private fun MainScreens(model: AppViewModel) {
 
                 tab == 2 -> AnalysisScreen(diary, today, model::change) { bodyOpen = true }
 
-                tab == 3 -> PlanScreen(model, diary, today) { medicineId = it }
+                tab == PLAN_TAB -> PlanScreen(model, diary, today, { medicineId = it }) { planMealId = it }
 
                 else -> SettingsScreen(diary, model::change) { reminderId = it }
             }

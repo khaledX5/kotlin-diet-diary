@@ -36,6 +36,7 @@ import io.github.khaledx5.kalteh.domain.ExtraKind
 import io.github.khaledx5.kalteh.domain.Meal
 import io.github.khaledx5.kalteh.domain.MealLog
 import io.github.khaledx5.kalteh.domain.diaryTime
+import io.github.khaledx5.kalteh.domain.mealsOutsidePlan
 import io.github.khaledx5.kalteh.domain.ownMealId
 import io.github.khaledx5.kalteh.domain.ownMeals
 import io.github.khaledx5.kalteh.domain.warnings
@@ -66,6 +67,7 @@ fun TodayScreen(
     onMeal: (String) -> Unit,
     onMedicine: (String) -> Unit,
     onBody: () -> Unit,
+    onPlan: () -> Unit,
     scroll: ScrollState,
 ) {
     val day = diary.day(date)
@@ -90,9 +92,12 @@ fun TodayScreen(
             ) { list.forEach { Text("• $it", Modifier.padding(16.dp, 6.dp)) } }
         }
         if (follow.food) {
-            DayPlate(diary.plan.meals, day, onMeal)
+            if (diary.plan.meals.isEmpty()) NoPlanCard(onPlan) else DayPlate(diary.plan.meals, day, onMeal)
             diary.plan.meals.firstOrNull { it.id !in day.meals }?.let { NextMeal(it) { onMeal(it.id) } }
             diary.plan.meals.forEach { meal -> day.meals[meal.id]?.let { MealCard(meal, it) { onMeal(meal.id) } } }
+            OutsidePlanCard(diary.mealsOutsidePlan(day)) { gone ->
+                model.changeDay(date) { it.copy(meals = it.meals - gone) }
+            }
             OwnMealsCard(day, onMeal)
         }
         if (follow.medicine) MedicinesCard(model, diary, date, today, onMedicine)
@@ -115,6 +120,15 @@ fun TodayScreen(
     }
 }
 
+@Composable
+private fun NoPlanCard(onPlan: () -> Unit) {
+    val texts = LocalTexts.current
+    Section(texts.noPlanYet) {
+        Text(texts.noPlanHint)
+        Button(onPlan, Modifier.fillMaxWidth()) { Text(texts.addPlan) }
+    }
+}
+
 /** The one thing to do next, so it gets the strongest colour on the screen. */
 @Composable
 private fun NextMeal(meal: Meal, onOpen: () -> Unit) {
@@ -132,6 +146,23 @@ private fun NextMeal(meal: Meal, onOpen: () -> Unit) {
                 color = colors.primary,
                 style = MaterialTheme.typography.titleMedium,
             )
+        }
+    }
+}
+
+@Composable
+private fun OutsidePlanCard(meals: Map<String, MealLog>, onDelete: (String) -> Unit) {
+    if (meals.isEmpty()) return
+    val texts = LocalTexts.current
+    Section(texts.outsidePlan) {
+        meals.forEach { (id, log) ->
+            Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("${texts.plan(log.mealName)} - ${texts.time(log.time)}")
+                    Text(texts.foods(log), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                TextButton({ onDelete(id) }) { Text(texts.delete) }
+            }
         }
     }
 }

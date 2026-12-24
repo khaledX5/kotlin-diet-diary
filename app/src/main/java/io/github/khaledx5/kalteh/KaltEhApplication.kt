@@ -8,7 +8,9 @@ import java.io.File
 
 class KaltEhApplication : Application() {
     val alarms by lazy { ReminderAlarms(this) }
-    val diaries by lazy { DiaryRepository(File(filesDir, "diary.json"), alarms::book) }
+    val diaries by lazy { DiaryRepository(File(filesDir, "diary.json"), wasUpdated(), alarms::book) }
+
+    private fun wasUpdated() = packageManager.getPackageInfo(packageName, 0).run { firstInstallTime != lastUpdateTime }
 }
 
 val Context.kaltEh get() = applicationContext as KaltEhApplication

@@ -71,8 +71,10 @@ fun SettingsScreen(diary: Diary, onChange: ((Diary) -> Diary) -> Unit, onReminde
             }
         }
         if (settings.tracking.food) {
-            Section(texts.mealTimes) {
-                diary.plan.meals.forEach { meal -> MealTimeRow(meal) { editing = meal } }
+            if (diary.plan.meals.isNotEmpty()) {
+                Section(texts.mealTimes) {
+                    diary.plan.meals.forEach { meal -> MealTimeRow(meal) { editing = meal } }
+                }
             }
             RulesSection(diary.plan.rules) { rules -> onChange { it.copy(plan = it.plan.copy(rules = rules)) } }
         }

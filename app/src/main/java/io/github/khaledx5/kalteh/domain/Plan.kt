@@ -5,11 +5,18 @@ import kotlinx.serialization.Serializable
 
 /** The doctor's sheet as data, so a new sheet changes the app without a new build. */
 @Serializable
-data class Plan(val meals: List<Meal>, val rules: Rules = Rules()) {
+data class Plan(
+    val meals: List<Meal>,
+    val rules: Rules = Rules(),
+    /** Advice of the sheet that is no food, such as walking. */
+    val notes: List<String> = emptyList(),
+) {
     fun withMealTime(mealId: String, start: LocalTime, end: LocalTime) = copy(
         meals = meals.map { if (it.id == mealId) it.copy(start = start.toString(), end = end.toString()) else it },
     )
 }
+
+val emptyPlan = Plan(emptyList())
 
 @Serializable
 data class Meal(
@@ -37,6 +44,8 @@ data class Food(
     val amount: String,
     val points: Int = 1,
     val pending: Boolean = false,
+    /** Null draws it by its name. */
+    val art: FoodArt? = null,
 )
 
 @Serializable

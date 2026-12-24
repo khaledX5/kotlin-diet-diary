@@ -5,11 +5,20 @@ import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.temporal.TemporalAdjusters
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 
 /** Names and amounts are copied in, so an old day keeps its meaning after the plan changes. */
 @Serializable
-data class EatenFood(val slotId: String, val foodId: String, val name: String, val amount: String, val count: Int = 1)
+data class EatenFood(
+    val slotId: String,
+    val foodId: String,
+    val name: String,
+    val amount: String,
+    val count: Int = 1,
+    val art: FoodArt? = null,
+)
 
 @Serializable
 data class MealLog(
@@ -44,9 +53,14 @@ data class DayLog(
     val body: Map<BodyValue, Double> = emptyMap(),
 )
 
+/**
+ * Files of version 1.7.1 and before leave the plan out while it is the built-in one, so that has to stay the default
+ * here. It is always written since then.
+ */
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
 data class Diary(
-    val plan: Plan = defaultPlan,
+    @EncodeDefault val plan: Plan = defaultPlan,
     val previousPlan: Plan? = null,
     val planDate: String? = null,
     val days: Map<String, DayLog> = emptyMap(),
@@ -71,6 +85,9 @@ data class Diary(
 
     fun isDayBeforeCheckup(date: LocalDate) = checkupDay != null && date.plusDays(1).dayOfWeek == checkupDay
 }
+
+/** What a new user starts with: the built-in plan is one person's own sheet. */
+fun newDiary() = Diary(plan = emptyPlan, reminders = emptyList()).migrated()
 
 /** The newest weight up to [date], where the next one starts from. */
 fun Diary.lastWeight(date: LocalDate): Double? = days.filter { (day, log) ->

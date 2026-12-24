@@ -1,42 +1,54 @@
 package io.github.khaledx5.kalteh.ui
 
-import androidx.compose.foundation.clickable
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import io.github.khaledx5.kalteh.domain.Diary
 import io.github.khaledx5.kalteh.domain.Food
 import io.github.khaledx5.kalteh.domain.Plan
+import io.github.khaledx5.kalteh.domain.newPlanPrompt
+import io.github.khaledx5.kalteh.domain.parseNewPlan
 import io.github.khaledx5.kalteh.domain.parsePlan
 import io.github.khaledx5.kalteh.domain.planChanges
-import io.github.khaledx5.kalteh.domain.steppedAmount
+import io.github.khaledx5.kalteh.domain.replaced
+import io.github.khaledx5.kalteh.domain.ruleLines
+import io.github.khaledx5.kalteh.domain.sampleDay
 import io.github.khaledx5.kalteh.domain.updatePrompt
 import java.time.LocalDate
+
+private const val NO_WAY = -1
+private const val FROM_PHOTO = 0
+private const val FROM_FILE = 1
+private const val WRITTEN = 2
 
 /** Where a food sits in the plan. */
 private data class FoodPlace(val meal: Int, val variant: Int, val slot: Int, val food: Int)
 
-private fun <T> List<T>.replaced(index: Int, change: (T) -> T) = mapIndexed { i, v -> if (i == index) change(v) else v }
+/** A plan that waits for the user's yes: a whole other one, or [isChange] of the one in use. */
+private data class Offer(val plan: Plan, val isChange: Boolean)
 
 private fun Plan.withFood(at: FoodPlace, food: Food) = copy(
     meals = meals.replaced(at.meal) { meal ->
@@ -53,63 +65,142 @@ private fun Plan.withFood(at: FoodPlace, food: Food) = copy(
 )
 
 @Composable
-fun PlanScreen(model: AppViewModel, diary: Diary, today: LocalDate, onMedicine: (String) -> Unit) {
+fun PlanScreen(
+    model: AppViewModel,
+    diary: Diary,
+    today: LocalDate,
+    onMedicine: (String) -> Unit,
+    onPlanMeal: (String) -> Unit,
+) {
     val texts = LocalTexts.current
-    var offered by remember { mutableStateOf<Plan?>(null) }
-    var editing by remember { mutableStateOf<Pair<FoodPlace, Food>?>(null) }
+    var offer by remember { mutableStateOf<Offer?>(null) }
+    val use = { plan: Plan ->
+        model.usePlan(plan, today)
+        offer = null
+        model.tell(texts.planUpdated)
+    }
+    offer?.takeIf { !it.isChange }?.let {
+        PlanPreview(it.plan, replaces = diary.plan.meals.isNotEmpty(), { offer = null }) { use(it.plan) }
+        return
+    }
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (diary.settings.tracking.medicine) MedicineList(diary.medicines, onMedicine)
-        if (!diary.settings.tracking.food) return@Column
-        Text(texts.doctorsPlan, style = MaterialTheme.typography.headlineMedium)
-        UpdateSection(model, diary) { offered = it }
-        diary.previousPlan?.let { old ->
-            Section(null) {
-                Text(texts.lastChange(diary.planDate))
-                TextButton({ offered = old }) { Text(texts.restorePlan) }
-            }
-        }
-        Text(texts.tapToEdit, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        PlanList(diary.plan) { place, food -> editing = place to food }
+        if (diary.settings.tracking.food) FoodPlan(model, diary, today, onPlanMeal) { offer = it }
     }
-    offered?.let { plan ->
-        ChangesDialog(planChanges(diary.plan, plan, texts), { offered = null }) {
-            model.usePlan(plan, today)
-            offered = null
-            model.tell(texts.planUpdated)
+    offer?.takeIf { it.isChange }?.let { (plan) ->
+        ChangesDialog(planChanges(diary.plan, plan, texts), { offer = null }) { use(plan) }
+    }
+}
+
+@Composable
+private fun FoodPlan(
+    model: AppViewModel,
+    diary: Diary,
+    today: LocalDate,
+    onPlanMeal: (String) -> Unit,
+    onOffer: (Offer) -> Unit,
+) {
+    val texts = LocalTexts.current
+    val hasPlan = diary.plan.meals.isNotEmpty()
+    var editing by remember { mutableStateOf<Pair<FoodPlace, Food>?>(null) }
+    Text(texts.doctorsPlan, style = MaterialTheme.typography.headlineMedium)
+    AddPlanSection(model, diary, { onPlanMeal(newId()) }, onOffer)
+    diary.previousPlan?.let { old ->
+        Section(null) {
+            Text(texts.lastChange(diary.planDate))
+            TextButton({ onOffer(Offer(old, isChange = hasPlan)) }) { Text(texts.restorePlan) }
         }
+    }
+    if (hasPlan) {
+        SharePlanSection(model)
+        PlanNotes(diary.plan.notes)
+        Text(texts.tapToEdit, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        PlanList(diary.plan, onPlanMeal) { place, food -> editing = place to food }
+        OutlinedButton({ onPlanMeal(newId()) }) { Text(texts.addPlanMeal) }
     }
     editing?.let { (place, food) ->
-        FoodDialog(food, { editing = null }) {
-            model.usePlan(diary.plan.withFood(place, it), today)
+        FoodDialog(food, { editing = null }) { changed ->
+            model.editPlan(today) { it.withFood(place, changed) }
             editing = null
         }
     }
 }
 
 @Composable
-private fun UpdateSection(model: AppViewModel, diary: Diary, onPlan: (Plan) -> Unit) {
+private fun AddPlanSection(model: AppViewModel, diary: Diary, onWrite: () -> Unit, onOffer: (Offer) -> Unit) {
     val texts = LocalTexts.current
-    Section(texts.planChanged) {
-        PhotoReading(model, PhotoKind.PLAN, updatePrompt(diary.plan), texts.stepPhoto, texts.pasteAnswer) { answer ->
-            parsePlan(answer, texts).fold(
-                {
-                    if (planChanges(diary.plan, it, texts).isEmpty()) {
-                        model.tell(texts.noChanges)
-                    } else {
-                        onPlan(it)
-                    }
-                },
-                { model.tell(it.message) },
-            )
+    val hasPlan = diary.plan.meals.isNotEmpty()
+    // Saved, because sending the photo leaves the app for a while.
+    var way by rememberSaveable { mutableIntStateOf(if (hasPlan) NO_WAY else FROM_PHOTO) }
+    Section(if (hasPlan) texts.changePlan else texts.addPlan) {
+        if (!hasPlan) Text(texts.noPlanHint)
+        Choices(texts.planWays, way) { way = if (it == way) NO_WAY else it }
+        when (way) {
+            FROM_PHOTO -> PlanFromPhoto(model, diary, onOffer)
+
+            FROM_FILE -> {
+                val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+                    uri?.let { model.readPlan(it) { plan -> onOffer(Offer(plan, isChange = false)) } }
+                }
+                Text(texts.fileHint)
+                // Chat apps save the file under all kinds of types, so none is left out here.
+                Button({ pick.launch(arrayOf("*/*")) }) { Text(texts.pickFile) }
+            }
+
+            WRITTEN -> {
+                Text(texts.writeHint)
+                Button(onWrite) { Text(texts.addPlanMeal) }
+            }
         }
     }
 }
 
 @Composable
-private fun PlanList(plan: Plan, onFood: (FoodPlace, Food) -> Unit) {
+private fun PlanFromPhoto(model: AppViewModel, diary: Diary, onOffer: (Offer) -> Unit) {
+    val texts = LocalTexts.current
+    val hasPlan = diary.plan.meals.isNotEmpty()
+    var changing by rememberSaveable { mutableStateOf(false) }
+    if (hasPlan) Choices(texts.photoOf, if (changing) 1 else 0) { changing = it == 1 }
+    val isChange = hasPlan && changing
+    val prompt = if (isChange) updatePrompt(diary.plan) else newPlanPrompt()
+    PhotoReading(model, PhotoKind.PLAN, prompt, texts.stepPhoto, texts.pasteAnswer) { answer ->
+        (if (isChange) parsePlan(answer, texts) else parseNewPlan(answer, texts)).fold(
+            {
+                if (planChanges(diary.plan, it, texts).isEmpty()) {
+                    model.tell(texts.noChanges)
+                } else {
+                    onOffer(Offer(it, isChange))
+                }
+            },
+            { model.tell(it.message) },
+        )
+    }
+}
+
+@Composable
+private fun SharePlanSection(model: AppViewModel) {
+    val texts = LocalTexts.current
+    val context = LocalContext.current
+    Section(null) {
+        Text(texts.sharePlanHint)
+        FilledTonalButton({
+            model.writePlan { shareFiles(context, listOf(it), "application/json", texts.sharePlan) }
+        }) { Text(texts.sharePlan) }
+    }
+}
+
+@Composable
+fun PlanNotes(notes: List<String>) {
+    if (notes.isEmpty()) return
+    Section(LocalTexts.current.planNotes) { notes.forEach { Text("• $it") } }
+}
+
+/** Without [onMeal] and [onFood] it is only for reading. */
+@Composable
+private fun PlanList(plan: Plan, onMeal: ((String) -> Unit)?, onFood: ((FoodPlace, Food) -> Unit)?) {
     val texts = LocalTexts.current
     plan.meals.forEachIndexed { m, meal ->
         Section("${texts.plan(meal.name)}: ${texts.mealTime(meal)}") {
@@ -118,20 +209,28 @@ private fun PlanList(plan: Plan, onFood: (FoodPlace, Food) -> Unit) {
                 variant.slots.forEachIndexed { s, slot ->
                     Text(texts.slotNeed(slot), color = MaterialTheme.colorScheme.secondary)
                     slot.options.forEachIndexed { f, food ->
-                        Row(
-                            Modifier.fillMaxWidth().clickable {
-                                onFood(FoodPlace(m, v, s, f), food)
-                            }.padding(vertical = 8.dp),
-                            Arrangement.SpaceBetween,
-                            Alignment.CenterVertically,
-                        ) {
-                            Text(texts.plan(food.name), Modifier.weight(1f))
-                            Text(texts.plan(food.amount) + if (food.pending) texts.waiting else "")
-                        }
+                        FoodRow(food, onFood?.let { open -> { open(FoodPlace(m, v, s, f), food) } })
                     }
                 }
             }
+            onMeal?.let { TextButton({ it(meal.id) }) { Text(texts.edit) } }
         }
+    }
+}
+
+/** The whole plan as it will look, before it takes the place of another. */
+@Composable
+private fun PlanPreview(plan: Plan, replaces: Boolean, onClose: () -> Unit, onUse: () -> Unit) {
+    val texts = LocalTexts.current
+    val sample = remember(plan) { sampleDay(plan) }
+    BackHandler(onBack = onClose)
+    FormScreen(texts.checkPlan, onClose, canSave = true, onUse) {
+        Text(texts.checkPlanHint)
+        if (replaces) Text(texts.replacesPlan, color = MaterialTheme.colorScheme.tertiary)
+        DayPlate(plan.meals, sample, onMeal = null)
+        PlanNotes(plan.notes)
+        PlanList(plan, onMeal = null, onFood = null)
+        Section(texts.rules) { ruleLines(plan.rules, texts).values.forEach { Text(it) } }
     }
 }
 
@@ -147,49 +246,6 @@ private fun ChangesDialog(changes: List<String>, onClose: () -> Unit, onUse: () 
             }
         },
         confirmButton = { Button(onUse) { Text(texts.apply) } },
-        dismissButton = { TextButton(onClose) { Text(texts.cancel) } },
-    )
-}
-
-@Composable
-private fun FoodDialog(food: Food, onClose: () -> Unit, onSave: (Food) -> Unit) {
-    val texts = LocalTexts.current
-    var name by remember { mutableStateOf(food.name) }
-    var amount by remember { mutableStateOf(food.amount) }
-    var pending by remember { mutableStateOf(food.pending) }
-    AlertDialog(
-        onDismissRequest = onClose,
-        title = { Text(texts.editFood) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(name, { name = it }, label = { Text(texts.foodName) })
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    val less = steppedAmount(amount, -1)
-                    val more = steppedAmount(amount, 1)
-                    StepButton("−", texts.less(texts.foodAmount), less != null) { less?.let { amount = it } }
-                    OutlinedTextField(
-                        amount,
-                        { amount = it },
-                        Modifier.weight(1f),
-                        label = { Text(texts.foodAmount) },
-                    )
-                    StepButton("+", texts.more(texts.foodAmount), more != null) { more?.let { amount = it } }
-                }
-                Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                    Text(texts.waitsForAnswer)
-                    Switch(pending, { pending = it })
-                }
-            }
-        },
-        confirmButton = {
-            Button(
-                { onSave(food.copy(name = name.trim(), amount = amount.trim(), pending = pending)) },
-                enabled = name.isNotBlank() && amount.isNotBlank(),
-            ) { Text(texts.save) }
-        },
         dismissButton = { TextButton(onClose) { Text(texts.cancel) } },
     )
 }

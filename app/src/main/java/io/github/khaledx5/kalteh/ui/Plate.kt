@@ -34,6 +34,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.khaledx5.kalteh.domain.DayLog
@@ -49,6 +50,9 @@ private val chinaInner = Color(0xFFF0F1E0)
 private val chinaLine = Color(0xFFCBD0B2)
 val plateInk = Color(0xFF26331C)
 private val plateInkSoft = Color(0xFF55633F)
+
+/** With more parts than these, what is in them gets smaller. */
+private const val ROOMY_PARTS = 3
 
 /** Where each piece sits inside its part, as a share of the plate's width. */
 private val spots = listOf(-0.075f to -0.065f, 0.075f to -0.045f, -0.05f to 0.07f, 0.085f to 0.08f)
@@ -75,13 +79,13 @@ fun PlateBase(parts: Int, modifier: Modifier = Modifier) {
     }
 }
 
-/** One part per meal. Each logged food drops into its own part. */
+/** One part per meal. Each logged food drops into its own part. Without [onMeal] it is only a picture. */
 @Composable
-fun DayPlate(meals: List<Meal>, day: DayLog, onMeal: (String) -> Unit, modifier: Modifier = Modifier) {
+fun DayPlate(meals: List<Meal>, day: DayLog, onMeal: ((String) -> Unit)?, modifier: Modifier = Modifier) {
     val texts = LocalTexts.current
     BoxWithConstraints(modifier.fillMaxWidth().aspectRatio(1f), Alignment.Center) {
         val w = maxWidth
-        val scale = if (meals.size > 3) 3f / meals.size else 1f
+        val scale = if (meals.size > ROOMY_PARTS) ROOMY_PARTS.toFloat() / meals.size else 1f
         PlateBase(meals.size)
         meals.forEachIndexed { i, meal ->
             val log = day.meals[meal.id]
@@ -97,25 +101,36 @@ fun DayPlate(meals: List<Meal>, day: DayLog, onMeal: (String) -> Unit, modifier:
             } else {
                 texts.plateIncomplete
             }
+            val tap = if (onMeal == null) Modifier else Modifier.clickable { onMeal(meal.id) }
             Box(
                 Modifier.absoluteOffset(reach * cos(angle).toFloat(), reach * sin(angle).toFloat())
-                    .size(w * 0.36f * scale).clip(CircleShape).clickable { onMeal(meal.id) }
+                    .size(w * 0.36f * scale).clip(CircleShape).then(tap)
                     .clearAndSetSemantics {
                         contentDescription = texts.plan(meal.name) + texts.comma + state
-                        onClick(texts.open) {
-                            onMeal(meal.id)
-                            true
+                        if (onMeal != null) {
+                            onClick(texts.open) {
+                                onMeal(meal.id)
+                                true
+                            }
                         }
                     },
                 Alignment.Center,
             ) {
                 if (art.isEmpty()) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(texts.plan(meal.name), color = plateInk, style = MaterialTheme.typography.titleLarge)
+                        val crowded = meals.size > ROOMY_PARTS
+                        Text(
+                            texts.plan(meal.name),
+                            color = plateInk,
+                            style = with(MaterialTheme.typography) { if (crowded) titleSmall else titleLarge },
+                            textAlign = TextAlign.Center,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                         Text(
                             if (log == null) texts.mealTime(meal) else texts.logged,
                             color = plateInkSoft,
-                            style = MaterialTheme.typography.bodyMedium,
+                            style = with(MaterialTheme.typography) { if (crowded) bodySmall else bodyMedium },
                             textAlign = TextAlign.Center,
                         )
                     }

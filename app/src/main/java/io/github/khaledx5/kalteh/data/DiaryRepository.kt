@@ -13,8 +13,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /** The one diary of the process: the screens and the reminders change the same copy. */
-class DiaryRepository(file: File, private val onChange: (Diary) -> Unit) {
-    private val store = DiaryStore(file)
+class DiaryRepository(file: File, updated: Boolean, private val onChange: (Diary) -> Unit) {
+    private val store = DiaryStore(file, updated)
     private val loaded = store.load()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val _diary = MutableStateFlow(loaded.diary)
