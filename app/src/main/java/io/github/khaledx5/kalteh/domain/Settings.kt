@@ -17,4 +17,5 @@ data class Settings(
     val theme: ThemeMode = ThemeMode.SYSTEM,
     val language: Language = Language.ARABIC,
     val tracking: Tracking = Tracking.BOTH,
+    val medicineAlarms: Boolean = true,
 )

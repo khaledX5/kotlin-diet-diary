@@ -62,6 +62,7 @@ private fun MainScreens(model: AppViewModel) {
     var tab by rememberSaveable { mutableStateOf(0) }
     var mealId by rememberSaveable { mutableStateOf<String?>(null) }
     var medicineId by rememberSaveable { mutableStateOf<String?>(null) }
+    var reminderId by rememberSaveable { mutableStateOf<String?>(null) }
     val date = LocalDate.parse(dateText)
     val snack = remember { SnackbarHostState() }
     val todayScroll = rememberScrollState()
@@ -84,12 +85,14 @@ private fun MainScreens(model: AppViewModel) {
     val close = {
         mealId = null
         medicineId = null
+        reminderId = null
     }
 
     val meal = diary.plan.meals.find { it.id == mealId }
     val ownMeal = mealId?.takeIf(::isOwnMeal)
     val medicine = medicineId
-    val pageOpen = meal != null || ownMeal != null || medicine != null
+    val reminder = reminderId
+    val pageOpen = meal != null || ownMeal != null || medicine != null || reminder != null
     BackHandler(pageOpen || tab != 0) { if (pageOpen) close() else tab = 0 }
     Scaffold(
         snackbarHost = { SnackbarHost(snack) },
@@ -113,6 +116,8 @@ private fun MainScreens(model: AppViewModel) {
 
                 medicine != null -> MedicineScreen(model, diary, medicine, date, close)
 
+                reminder != null -> ReminderScreen(model, diary, reminder, close)
+
                 tab == 0 -> TodayScreen(
                     model,
                     diary,
@@ -128,7 +133,7 @@ private fun MainScreens(model: AppViewModel) {
 
                 tab == 2 -> PlanScreen(model, diary, today) { medicineId = it }
 
-                else -> SettingsScreen(diary, model::change)
+                else -> SettingsScreen(diary, model::change) { reminderId = it }
             }
         }
     }

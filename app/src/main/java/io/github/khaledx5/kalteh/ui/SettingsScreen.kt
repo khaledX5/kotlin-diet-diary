@@ -38,7 +38,7 @@ private val marketRange = 0..5
 private val sugarRange = 0..10
 
 @Composable
-fun SettingsScreen(diary: Diary, onChange: ((Diary) -> Diary) -> Unit) {
+fun SettingsScreen(diary: Diary, onChange: ((Diary) -> Diary) -> Unit, onReminder: (String) -> Unit) {
     val texts = LocalTexts.current
     val settings = diary.settings
     var editing by remember { mutableStateOf<Meal?>(null) }
@@ -52,6 +52,7 @@ fun SettingsScreen(diary: Diary, onChange: ((Diary) -> Diary) -> Unit) {
                 onChange { it.copy(settings = it.settings.copy(tracking = Tracking.entries[i])) }
             }
         }
+        RemindersSection(diary, onChange, onReminder)
         Section(texts.look) {
             Choices(ThemeMode.entries.map(texts::theme), settings.theme.ordinal) { i ->
                 onChange { it.copy(settings = it.settings.copy(theme = ThemeMode.entries[i])) }

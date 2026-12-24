@@ -4,11 +4,11 @@ import android.app.Application
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import io.github.khaledx5.kalteh.data.DiaryStore
 import io.github.khaledx5.kalteh.domain.DayLog
 import io.github.khaledx5.kalteh.domain.Diary
 import io.github.khaledx5.kalteh.domain.Plan
 import io.github.khaledx5.kalteh.domain.texts
+import io.github.khaledx5.kalteh.kaltEh
 import java.io.File
 import java.io.IOException
 import java.time.LocalDate
@@ -20,32 +20,26 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 class AppViewModel(app: Application) : AndroidViewModel(app) {
-    private val store = DiaryStore(File(app.filesDir, "diary.json"))
-    private val loaded = store.load()
-    private val _diary = MutableStateFlow(loaded.diary)
-    private val _message = MutableStateFlow(
-        loaded.diary.texts.damagedFile.takeIf { loaded.damaged },
-    )
+    private val diaries = app.kaltEh.diaries
+    private val _message = MutableStateFlow(diaries.diary.value.texts.damagedFile.takeIf { diaries.wasDamaged })
     private val _photo = MutableStateFlow(photoFile.takeIf { it.exists() }?.lastModified())
-    val diary = _diary.asStateFlow()
+    val diary = diaries.diary
     val message = _message.asStateFlow()
 
     /** Changes with every new photo, so the screen reloads it. */
     val photo = _photo.asStateFlow()
     val photoFile get() = File(getApplication<Application>().filesDir, "plan/plan.jpg")
 
+    init {
+        // Also books the reminders again if the phone dropped them.
+        app.kaltEh.alarms.book(diary.value)
+        viewModelScope.launch { diaries.saveFailed.collect { if (it) tell(diary.value.texts.saveFailed) } }
+    }
+
     fun tell(text: String?) = _message.update { text }
 
     fun change(edit: (Diary) -> Diary) {
-        _diary.update(edit)
-        // The store is synchronized and always writes the newest state, so late writes cannot go back in time.
-        viewModelScope.launch(Dispatchers.IO) {
-            try {
-                synchronized(store) { store.save(_diary.value) }
-            } catch (_: IOException) {
-                tell(_diary.value.texts.saveFailed)
-            }
-        }
+        diaries.change(edit)
     }
 
     fun changeDay(date: LocalDate, edit: (DayLog) -> DayLog) = change { it.withDay(date, edit) }
@@ -65,6 +59,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 false
             }
         }
-        if (saved) _photo.value = System.currentTimeMillis() else tell(_diary.value.texts.photoFailed)
+        if (saved) _photo.value = System.currentTimeMillis() else tell(diary.value.texts.photoFailed)
     }
 }

@@ -51,6 +51,7 @@ data class Diary(
     val checkupDay: DayOfWeek? = null,
     val settings: Settings = Settings(),
     val medicines: List<Medicine> = emptyList(),
+    val reminders: List<Reminder> = defaultReminders,
     val schema: Int = 0,
 ) {
     fun day(date: LocalDate) = days[date.toString()] ?: DayLog()

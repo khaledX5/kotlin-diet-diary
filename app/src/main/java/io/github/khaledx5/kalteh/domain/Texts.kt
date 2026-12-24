@@ -18,6 +18,8 @@ private val arabicDays = mapOf(
     DayOfWeek.FRIDAY to "الجمعة",
 )
 
+private const val MINUTES_IN_HOUR = 60
+
 /** Every sentence of the app in both languages, side by side, so none can be left without its pair. */
 class Texts(val language: Language) {
     private val isArabic = language == Language.ARABIC
@@ -226,6 +228,53 @@ class Texts(val language: Language) {
         val times = medicine.times.joinToString(comma) { clock(LocalTime.parse(it.time)) }.ifEmpty { whenNeeded }
         val days = medicine.days.sorted().joinToString(comma, transform = ::weekDay)
         return listOf(dose(medicine.dose, medicine.unit), times, days).filter { it.isNotEmpty() }.joinToString(" • ")
+    }
+
+    // Reminders
+    val reminders = t("المنبهات", "Reminders")
+    val medicineAlarms = t("يرن في مواعيد الأدوية", "Ring at medicine times")
+    val addReminder = t("+ ضيف منبه", "+ Add a reminder")
+    val newReminder = t("منبه جديد", "New reminder")
+    val deleteReminder = t("امسح المنبه", "Delete this reminder")
+    val reminderText = t("يفكّرك بإيه؟", "What is it for?")
+    val reminderSound = t("غيّر صوت المنبه", "Change the sound")
+    val atFixedTime = t("في معاد ثابت", "At a fixed time")
+    val afterAMeal = t("بعد وجبة", "After a meal")
+    val afterWhichMeal = t("بعد أنهي وجبة؟", "After which meal?")
+    val afterHowLong = t("بعدها بـ", "How long after")
+    val afterMealHint = t(
+        "بيتحسب من وقت ما سجّلت إنك أكلت، ومش هيرن لو سجّلت الوجبة اللي بعدها.",
+        "Counts from the time you logged for that meal. It stays quiet if the next meal is already logged.",
+    )
+    val ringsAt = t("يرن الساعة", "Rings at")
+    val remindersBlocked = t("المنبهات مش هترن: الإشعارات مقفولة.", "Reminders cannot ring: notifications are off.")
+    val allowReminders = t("شغّل المنبهات", "Turn reminders on")
+    val mayRingLate = t("المنبه ممكن يتأخر كام دقيقة.", "Reminders may ring some minutes late.")
+    val ringOnTime = t("خلّيه يرن في معاده بالظبط", "Let them ring on time")
+
+    fun timeFor(medicine: Medicine) = t("معاد الدوا: ${medicine.name}", "Time for ${medicine.name}")
+
+    fun sinceMeal(minutes: Int, meal: String) =
+        t("عدّى ${duration(minutes)} على $meal", "${duration(minutes)} since ${plan(meal)}")
+
+    fun duration(minutes: Int): String {
+        val hours = (minutes / MINUTES_IN_HOUR).takeIf { it > 0 }?.let(::hours)
+        val rest = (minutes % MINUTES_IN_HOUR).takeIf { it > 0 || hours == null }?.let { t("$it دقيقة", "$it min") }
+        return listOfNotNull(hours, rest).joinToString(t(" و", " "))
+    }
+
+    fun reminderTime(reminder: Reminder, plan: Plan): String {
+        val meal = plan.meals.find { it.id == reminder.afterMeal }?.name
+        if (meal !=
+            null
+        ) {
+            return t(
+                "بعد $meal بـ${duration(reminder.minutes)}",
+                "${duration(reminder.minutes)} after ${plan(meal)}",
+            )
+        }
+        val days = reminder.days.sorted().joinToString(comma, transform = ::weekDay).ifEmpty { everyDay }
+        return clock(LocalTime.parse(reminder.time)) + comma + days
     }
 
     // Report

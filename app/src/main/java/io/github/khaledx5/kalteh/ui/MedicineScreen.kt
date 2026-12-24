@@ -180,6 +180,7 @@ fun MedicineScreen(model: AppViewModel, diary: Diary, id: String, date: LocalDat
             }
         }
         Section(texts.doseTimes) {
+            if (diary.settings.medicineAlarms && draft.times.isNotEmpty()) AlarmAccess()
             CountStepper(texts.timesADay, draft.times.size, 0..MAX_TIMES) {
                 draft = draft.withTimesCount(it, ::newId)
             }
