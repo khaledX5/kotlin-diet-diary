@@ -1,0 +1,7 @@
+<resources>
+    <style name="Theme.KaltEh" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/table</item>
+    </style>
+    <color name="table">#E3EBCB</color>
+    <color name="icon_table">#CBDA9F</color>
+</resources>

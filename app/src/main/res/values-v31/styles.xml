@@ -1,0 +1,7 @@
+<resources>
+    <style name="Theme.KaltEh" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/table</item>
+        <item name="android:windowSplashScreenBackground">@color/table</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_plate</item>
+    </style>
+</resources>
