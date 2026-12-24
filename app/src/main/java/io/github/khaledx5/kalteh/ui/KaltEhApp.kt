@@ -98,7 +98,7 @@ private fun MainScreens(model: AppViewModel) {
             when {
                 meal != null -> MealScreen(model, diary, date, meal) { mealId = null }
                 tab == 0 -> TodayScreen(model, diary, date, today, { dateText = it.toString() }) { mealId = it }
-                tab == 1 -> ReportScreen(diary, date, today) { dateText = it.toString() }
+                tab == 1 -> ReportScreen(diary, date, today, { dateText = it.toString() }, model::tell)
                 tab == 2 -> PlanScreen(model, diary, today)
                 else -> SettingsScreen(diary, model::change)
             }

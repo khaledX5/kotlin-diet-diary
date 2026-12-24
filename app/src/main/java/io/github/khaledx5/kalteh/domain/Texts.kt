@@ -176,7 +176,17 @@ class Texts(val language: Language) {
     val thisDay = t("اليوم ده", "This day")
     val week = t("الأسبوع", "Week")
     val weekBefore = t("الأسبوع اللي قبله", "Week before")
-    val shareReport = t("شير التقرير مع الدكتورة", "Share the report with the doctor")
+    val chosenDays = t("أيام أختارها", "Chosen days")
+    val wholeDay = t("اليوم كله", "Whole day")
+    val someHours = t("ساعات معينة", "Some hours")
+    val shareReport = t("ابعت التقرير للدكتورة", "Send the report to the doctor")
+    val asPicture = t("صورة", "Picture")
+    val asPdf = "PDF"
+    val copyText = t("انسخ الكلام", "Copy text")
+    val copied = t("اتنسخ ✓", "Copied ✓")
+    val reportFailed = t("التقرير ما اتعملش. جرّب تاني.", "The report could not be made. Try again.")
+    val dayTitle = t("تقرير اليوم", "Day report")
+    val nothingLogged = t("مفيش حاجة متسجلة في الأيام دي", "Nothing was logged on these days")
     val notLogged = t("مش متسجل", "not logged")
     val readyTag = t("جاهز أو مقلي", "Fast or fried food")
 
@@ -189,8 +199,13 @@ class Texts(val language: Language) {
 
     fun note(text: String) = t("ملاحظة: $text", "Note: $text")
 
-    fun weekTitle(first: LocalDate, last: LocalDate) =
-        t("تقرير الأسبوع: ${day(first)} - ${day(last)}", "Week report: ${day(first)} - ${day(last)}")
+    fun rangeTitle(first: LocalDate, last: LocalDate): String {
+        val days = listOf(first, last).distinct().joinToString(" - ", transform = ::day)
+        return t("تقرير $days", "Report: $days")
+    }
+
+    fun hoursLine(hours: Hours) =
+        t("من ${clock(hours.from)} لحد ${clock(hours.to)}", "From ${clock(hours.from)} to ${clock(hours.to)}")
 
     fun completeMeals(count: Int, all: Int) = t("وجبات كاملة: $count من $all", "Complete meals: $count of $all")
 

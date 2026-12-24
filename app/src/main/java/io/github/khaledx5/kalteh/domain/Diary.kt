@@ -68,7 +68,7 @@ data class Diary(
 val Diary.texts get() = Texts.of(settings.language)
 
 const val CUP_LITERS = 0.25
-private const val DAY_STARTS_AT_HOUR = 5L
+const val DAY_STARTS_AT_HOUR = 5L
 
 /** Dinner is after midnight, so the diary day turns at 5 in the morning. */
 fun diaryDate(now: LocalDateTime): LocalDate = now.minusHours(DAY_STARTS_AT_HOUR).toLocalDate()

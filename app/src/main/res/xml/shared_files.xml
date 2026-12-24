@@ -1,1 +1,4 @@
-<paths><files-path name="plan" path="plan/" /></paths>
+<paths>
+    <files-path name="plan" path="plan/" />
+    <cache-path name="reports" path="reports/" />
+</paths>

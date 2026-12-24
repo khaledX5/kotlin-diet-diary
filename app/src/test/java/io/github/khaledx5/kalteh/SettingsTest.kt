@@ -12,9 +12,10 @@ import io.github.khaledx5.kalteh.domain.defaultPlan
 import io.github.khaledx5.kalteh.domain.mealLog
 import io.github.khaledx5.kalteh.domain.migrated
 import io.github.khaledx5.kalteh.domain.parsePlan
+import io.github.khaledx5.kalteh.domain.report
+import io.github.khaledx5.kalteh.domain.text
 import io.github.khaledx5.kalteh.domain.updatePrompt
 import io.github.khaledx5.kalteh.domain.warnings
-import io.github.khaledx5.kalteh.domain.weekReport
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalTime
@@ -53,7 +54,7 @@ class SettingsTest {
         )
         val diary = Diary(checkupDay = DayOfWeek.FRIDAY, settings = Settings(language = Language.ENGLISH))
             .withDay(date) { day }
-        val text = weekReport(diary, date, date) + warnings(diary, date)
+        val text = report(diary, diary.week(date).first(), diary.week(date).last(), date).text() + warnings(diary, date)
         assertFalse(text, arabicLetter in text)
         assertTrue(text, "Less than 4 hours between Breakfast and Lunch" in text)
     }

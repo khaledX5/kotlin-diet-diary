@@ -1,50 +1,197 @@
 package io.github.khaledx5.kalteh.ui
 
-import android.content.Intent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.DatePickerState
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import io.github.khaledx5.kalteh.domain.Diary
-import io.github.khaledx5.kalteh.domain.dayReport
-import io.github.khaledx5.kalteh.domain.weekReport
+import io.github.khaledx5.kalteh.domain.EntryState
+import io.github.khaledx5.kalteh.domain.Hours
+import io.github.khaledx5.kalteh.domain.Report
+import io.github.khaledx5.kalteh.domain.ReportDay
+import io.github.khaledx5.kalteh.domain.ReportEntry
+import io.github.khaledx5.kalteh.domain.report
+import io.github.khaledx5.kalteh.domain.text
+import java.io.IOException
+import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalTime
+import java.time.ZoneOffset
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+private const val CHOSEN_DAYS = 3
+private const val COPIED_SHOWS_MS = 2000L
+private val defaultHours = Hours(LocalTime.of(12, 0), LocalTime.of(23, 0))
 
 @Composable
-fun ReportScreen(diary: Diary, date: LocalDate, today: LocalDate, onDate: (LocalDate) -> Unit) {
+fun ReportScreen(diary: Diary, date: LocalDate, today: LocalDate, onDate: (LocalDate) -> Unit, tell: (String) -> Unit) {
+    val texts = LocalTexts.current
+    var kind by rememberSaveable { mutableStateOf(0) }
+    var from by rememberSaveable { mutableStateOf(today.minusDays(6)) }
+    var to by rememberSaveable { mutableStateOf(today) }
+    var someHours by rememberSaveable { mutableStateOf(false) }
+    var start by rememberSaveable { mutableStateOf(defaultHours.from) }
+    var end by rememberSaveable { mutableStateOf(defaultHours.to) }
+    val (first, last) = when (kind) {
+        0 -> date to date
+        1 -> diary.week(date).let { it.first() to it.last() }
+        2 -> diary.week(date.minusDays(7)).let { it.first() to it.last() }
+        else -> minOf(from, to) to maxOf(from, to)
+    }
+    val report = report(diary, first, last, today, Hours(start, end).takeIf { someHours })
+    Column(Modifier.fillMaxSize()) {
+        Column(
+            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp),
+            Arrangement.spacedBy(12.dp),
+        ) {
+            Choices(listOf(texts.thisDay, texts.week, texts.weekBefore, texts.chosenDays), kind) { kind = it }
+            if (kind == CHOSEN_DAYS) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    DateButton(texts.mealFrom, from, today, Modifier.weight(1f)) { from = it }
+                    DateButton(texts.mealTo, to, today, Modifier.weight(1f)) { to = it }
+                }
+            } else {
+                DateBar(date, today, onDate)
+            }
+            Choices(listOf(texts.wholeDay, texts.someHours), if (someHours) 1 else 0) { someHours = it == 1 }
+            if (someHours) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TimeButton(texts.mealFrom, start, Modifier.weight(1f)) { start = it }
+                    TimeButton(texts.mealTo, end, Modifier.weight(1f)) { end = it }
+                }
+            }
+            if (report.summary.isNotEmpty()) Section(report.title) { report.summary.forEach { Text(it) } }
+            report.days.forEach { DayCard(it) }
+        }
+        ShareBar(report, tell)
+    }
+}
+
+@Composable
+private fun DayCard(day: ReportDay) = Section(day.title) {
+    day.entries.forEach { EntryText(it) }
+    day.totals.forEach { Text(it, color = MaterialTheme.colorScheme.secondary) }
+    day.note?.let { Text(it) }
+}
+
+@Composable
+private fun EntryText(entry: ReportEntry) = Column {
+    val done = if (entry.state == EntryState.COMPLETE) " ✅" else ""
+    Text(entry.title + done, style = MaterialTheme.typography.titleSmall)
+    entry.details.forEach { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+}
+
+@Composable
+private fun ShareBar(report: Report, tell: (String) -> Unit) {
     val texts = LocalTexts.current
     val context = LocalContext.current
-    var kind by rememberSaveable { mutableStateOf(0) }
-    val text = when (kind) {
-        0 -> dayReport(diary, date)
-        1 -> weekReport(diary, date, today)
-        else -> weekReport(diary, date.minusDays(7), today)
+    val scope = rememberCoroutineScope()
+    var working by remember { mutableStateOf(false) }
+    var copied by remember { mutableStateOf(false) }
+    LaunchedEffect(copied) {
+        delay(COPIED_SHOWS_MS)
+        copied = false
     }
-    Column(Modifier.fillMaxSize().padding(16.dp), Arrangement.spacedBy(12.dp)) {
-        DateBar(date, today, onDate)
-        Choices(listOf(texts.thisDay, texts.week, texts.weekBefore), kind) { kind = it }
-        Section(null, Modifier.weight(1f)) {
-            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) { Text(text.replace("*", "")) }
+    fun send(format: ReportFormat) {
+        working = true
+        scope.launch {
+            try {
+                val files = withContext(Dispatchers.IO) { writeReport(context, report, texts, format) }
+                shareFiles(context, files, format.mime, texts.shareReport)
+            } catch (_: IOException) {
+                tell(texts.reportFailed)
+            } finally {
+                working = false
+            }
         }
-        Button(
-            {
-                val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
-                context.startActivity(Intent.createChooser(send, texts.shareReport))
-            },
-            Modifier.fillMaxWidth(),
-        ) { Text(texts.shareReport) }
     }
+    Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+        Text(texts.shareReport, style = MaterialTheme.typography.titleSmall)
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
+            Button({ send(ReportFormat.PICTURE) }, Modifier.weight(1f), !working) { Text(texts.asPicture) }
+            FilledTonalButton({ send(ReportFormat.PDF) }, Modifier.weight(1f), !working) { Text(texts.asPdf) }
+            OutlinedButton({
+                copyText(context, texts.tabReport, report.text())
+                copied = true
+            }, Modifier.weight(1.4f)) { Text(if (copied) texts.copied else texts.copyText, maxLines = 1) }
+        }
+    }
+}
+
+@Composable
+private fun TimeButton(label: String, time: LocalTime, modifier: Modifier, onPick: (LocalTime) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    OutlinedButton({ open = true }, modifier) { Text("$label ${LocalTexts.current.clock(time)}") }
+    if (open) {
+        TimeDialog(label, time, { open = false }) {
+            onPick(it)
+            open = false
+        }
+    }
+}
+
+private val LocalDate.utcMillis get() = atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun DateButton(
+    label: String,
+    date: LocalDate,
+    today: LocalDate,
+    modifier: Modifier,
+    onPick: (LocalDate) -> Unit,
+) {
+    val texts = LocalTexts.current
+    var open by remember { mutableStateOf(false) }
+    OutlinedButton({ open = true }, modifier) { Text("$label ${texts.day(date)}") }
+    if (!open) return
+    val state = remember {
+        val untilToday = object : SelectableDates {
+            override fun isSelectableDate(utcTimeMillis: Long) = utcTimeMillis <= today.utcMillis
+
+            override fun isSelectableYear(year: Int) = year <= today.year
+        }
+        DatePickerState(texts.locale, date.utcMillis, selectableDates = untilToday)
+    }
+    DatePickerDialog(
+        onDismissRequest = { open = false },
+        confirmButton = {
+            Button({
+                state.selectedDateMillis?.let {
+                    onPick(Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate())
+                }
+                open = false
+            }) { Text(texts.ok) }
+        },
+        dismissButton = { TextButton({ open = false }) { Text(texts.cancel) } },
+    ) { InAppLanguage { DatePicker(state, showModeToggle = false) } }
 }

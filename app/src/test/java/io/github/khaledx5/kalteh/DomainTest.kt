@@ -13,11 +13,12 @@ import io.github.khaledx5.kalteh.domain.diaryDate
 import io.github.khaledx5.kalteh.domain.mealLog
 import io.github.khaledx5.kalteh.domain.parsePlan
 import io.github.khaledx5.kalteh.domain.planChanges
+import io.github.khaledx5.kalteh.domain.report
 import io.github.khaledx5.kalteh.domain.slotStates
 import io.github.khaledx5.kalteh.domain.suggest
+import io.github.khaledx5.kalteh.domain.text
 import io.github.khaledx5.kalteh.domain.updatePrompt
 import io.github.khaledx5.kalteh.domain.warnings
-import io.github.khaledx5.kalteh.domain.weekReport
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -106,7 +107,7 @@ class DomainTest {
         val diary = Diary(checkupDay = DayOfWeek.TUESDAY).withDay(date) {
             DayLog(mapOf("breakfast" to full), waterCups = 8, weight = 90.5)
         }
-        val text = weekReport(diary, date, date)
+        val text = report(diary, diary.week(date).first(), diary.week(date).last(), date).text()
         assertTrue("وجبات كاملة: 1 من 3" in text)
         assertTrue("2:30" in text && "2 لتر" in text && "90.5" in text)
         assertEquals(1, Regex("📅").findAll(text).count())
