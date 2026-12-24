@@ -44,6 +44,7 @@ class Texts(val language: Language) {
     val open = t("افتح", "Open")
     val tabToday = t("اليوم", "Today")
     val tabReport = t("التقرير", "Report")
+    val tabAnalysis = t("التحليل", "Analysis")
     val tabPlan = t("النظام", "Plan")
     val tabSettings = t("الإعدادات", "Settings")
 
@@ -283,6 +284,112 @@ class Texts(val language: Language) {
 
     fun bodyLine(values: Map<BodyValue, Double>) =
         BodyValue.entries.filter { it in values }.joinToString("\n") { "${body(it)}: ${number(values.getValue(it))}" }
+
+    // Analysis
+    private val monthFormat = DateTimeFormatter.ofPattern("MMMM yyyy", locale)
+    private val shortDayFormat = DateTimeFormatter.ofPattern("d/M", locale)
+    val month = t("الشهر", "Month")
+    val weightTitle = t("الوزن", "Weight")
+    val eatenTitle = t("السعرات اللي أكلتها في اليوم", "Calories eaten a day")
+    val burnedTitle = t("السعرات اللي جسمك بيحرقها في اليوم", "Calories your body burns a day")
+    val foodCalories = t("سعرات الأصناف", "Calories of each food")
+    val needTwoWeights = t("سجّل وزنك مرتين على الأقل عشان يبان الفرق.", "Log your weight twice to see the change.")
+    val noFullDays = t(
+        "المتوسط بيظهر لما تسجّل كل وجبات يوم واحد على الأقل.",
+        "The average appears once every meal of a day is logged.",
+    )
+    val tapADay = t("دوس على أي يوم عشان تشوف سعراته.", "Tap a day to see its calories.")
+    val fadedDays = t(
+        "الأعمدة الباهتة أيام فيها وجبات مش متسجلة، فمش داخلة في المتوسط.",
+        "Faded bars are days with unlogged meals, left out of the average.",
+    )
+    val needBodyTest = t(
+        "محتاج رقم حرق الجسم من ورقة القياس، أو نسبة الدهون مع وزنك.",
+        "This needs the energy number from a body test, or your body fat with your weight.",
+    )
+    val activityTitle = t("حركتك في اليوم", "How active are you?")
+    val onlyEstimates = t(
+        "كل السعرات هنا تقديرية. كلام الدكتورة هو الأساس.",
+        "All calories here are estimates. Your doctor's word comes first.",
+    )
+    val askCalories = t(
+        "الأصناف دي مش معروف سعراتها. اكتب سعرات الواحدة لو عارفها.",
+        "The calories of these are unknown. Enter them for one, if you know.",
+    )
+    val editFoods = t("عدّل سعرات الأصناف", "Edit the calories of foods")
+    val hideFoods = t("اخفي الأصناف", "Hide the foods")
+    val portionsHint = t(
+        "محسوبة على كميات تقريبية، والفراخ والبط من غير جلد.",
+        "Based on usual portions; chicken and duck without the skin.",
+    )
+    val backToEstimates = t("رجّع الأرقام الأصلية", "Back to the original numbers")
+
+    fun monthOf(date: LocalDate): String = date.format(monthFormat)
+
+    fun daysRange(first: LocalDate, last: LocalDate) =
+        "${first.format(shortDayFormat)} - ${last.format(shortDayFormat)}"
+
+    fun calories(count: Int) = t("$count سعر", "$count kcal")
+
+    fun aboutCalories(count: Int) = t("حوالي ${calories(count)}", "About ${calories(count)}")
+
+    fun averageOf(days: Int, all: Int) = t(
+        "متوسط الأيام اللي كل وجباتها متسجلة ($days من $all)",
+        "Average of the days with every meal logged ($days of $all)",
+    )
+
+    fun averageInHours(hours: Hours) = t("المتوسط ${hoursLine(hours)}", "Average ${hoursLine(hours).lowercase()}")
+
+    fun averageBefore(count: Int) = t("الفترة اللي قبلها: ${calories(count)}", "The period before: ${calories(count)}")
+
+    fun tooLow(foods: Int) = t(
+        "الرقم أقل من الحقيقي: فيه أصناف سعراتها مش معروفة ($foods). اكتبها تحت.",
+        "The real number is higher: some foods have unknown calories ($foods). Enter them below.",
+    )
+
+    fun calorieDay(day: CalorieDay) = day(day.date) + ": " + if (day.logged) calories(day.calories) else notLogged
+
+    fun dashedLine(burned: Int) = t(
+        "الخط المتقطع: اللي جسمك بيحرقه (${calories(burned)})",
+        "Dashed line: what your body burns (${calories(burned)})",
+    )
+
+    fun balance(difference: Int) = when {
+        difference < 0 -> t(
+            "بتاكل أقل من اللي بتحرقه بحوالي ${calories(-difference)} في اليوم.",
+            "You eat about ${calories(-difference)} a day less than you burn.",
+        )
+
+        difference > 0 -> t(
+            "بتاكل أكتر من اللي بتحرقه بحوالي ${calories(difference)} في اليوم.",
+            "You eat about ${calories(difference)} a day more than you burn.",
+        )
+
+        else -> t("بتاكل قد اللي بتحرقه.", "You eat as much as you burn.")
+    }
+
+    fun activity(activity: Activity) = when (activity) {
+        Activity.SITTING -> t("قاعد معظم الوقت", "Mostly sitting")
+        Activity.LIGHT -> t("حركة خفيفة", "Light exercise")
+        Activity.MEDIUM -> t("رياضة 3 - 5 أيام", "Exercise 3 - 5 days")
+        Activity.HARD -> t("رياضة 6 - 7 أيام", "Exercise 6 - 7 days")
+    }
+
+    fun oneOf(food: Eaten) = plan(food.name) + if (food.amount.isBlank()) "" else " (${plan(food.amount)})"
+
+    fun weightOn(point: WeightPoint) = t(
+        "${number(point.kg)} كجم يوم ${day(point.date)}",
+        "${number(point.kg)} kg on ${day(point.date)}",
+    )
+
+    fun weightMoved(change: Double) = when {
+        change < 0 -> t("نزلت ${number(-change)} كجم", "Down ${number(-change)} kg")
+        change > 0 -> t("زدت ${number(change)} كجم", "Up ${number(change)} kg")
+        else -> t("وزنك ثابت", "No change")
+    }
+
+    fun weightFromTo(first: WeightPoint, last: WeightPoint) =
+        t("من ${weightOn(first)}\nلـ ${weightOn(last)}", "From ${weightOn(first)}\nto ${weightOn(last)}")
 
     // Reminders
     val reminders = t("المنبهات", "Reminders")

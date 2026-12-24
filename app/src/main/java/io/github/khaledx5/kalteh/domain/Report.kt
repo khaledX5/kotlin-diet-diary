@@ -57,7 +57,7 @@ private fun mealEntry(texts: Texts, log: MealLog) = ReportEntry(
     log,
 )
 
-private fun Hours?.covers(time: String) = this == null || LocalDateTime.parse(time).toLocalTime() in this
+internal fun Hours?.covers(time: String) = this == null || LocalDateTime.parse(time).toLocalTime() in this
 
 private fun reportDay(diary: Diary, date: LocalDate, hours: Hours?): ReportDay {
     val texts = diary.texts

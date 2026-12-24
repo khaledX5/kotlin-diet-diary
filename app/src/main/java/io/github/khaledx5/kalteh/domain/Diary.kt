@@ -54,6 +54,8 @@ data class Diary(
     val settings: Settings = Settings(),
     val medicines: List<Medicine> = emptyList(),
     val reminders: List<Reminder> = defaultReminders,
+    /** The user's own calories for one of a food, by [Eaten.key]. */
+    val calories: Map<String, Int> = emptyMap(),
     val schema: Int = 0,
 ) {
     fun day(date: LocalDate) = days[date.toString()] ?: DayLog()

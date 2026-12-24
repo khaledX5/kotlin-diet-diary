@@ -11,8 +11,8 @@ android {
         applicationId = "io.github.khaledx5.kalteh"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = 7
-        versionName = "1.6.0"
+        versionCode = 8
+        versionName = "1.7.0"
     }
     buildTypes {
         release {

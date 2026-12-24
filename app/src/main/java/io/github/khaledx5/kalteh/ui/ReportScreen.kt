@@ -148,7 +148,7 @@ private fun ShareBar(report: Report, tell: (String) -> Unit) {
 }
 
 @Composable
-private fun TimeButton(label: String, time: LocalTime, modifier: Modifier, onPick: (LocalTime) -> Unit) {
+fun TimeButton(label: String, time: LocalTime, modifier: Modifier, onPick: (LocalTime) -> Unit) {
     var open by remember { mutableStateOf(false) }
     OutlinedButton({ open = true }, modifier) { Text("$label ${LocalTexts.current.clock(time)}") }
     if (open) {
@@ -163,13 +163,7 @@ private val LocalDate.utcMillis get() = atStartOfDay(ZoneOffset.UTC).toInstant()
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun DateButton(
-    label: String,
-    date: LocalDate,
-    today: LocalDate,
-    modifier: Modifier,
-    onPick: (LocalDate) -> Unit,
-) {
+fun DateButton(label: String, date: LocalDate, today: LocalDate, modifier: Modifier, onPick: (LocalDate) -> Unit) {
     val texts = LocalTexts.current
     var open by remember { mutableStateOf(false) }
     OutlinedButton({ open = true }, modifier) { Text("$label ${texts.day(date)}") }

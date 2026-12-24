@@ -42,6 +42,7 @@ private val tabs =
     listOf(
         R.drawable.ic_home to Texts::tabToday,
         R.drawable.ic_list to Texts::tabReport,
+        R.drawable.ic_chart to Texts::tabAnalysis,
         R.drawable.ic_plan to Texts::tabPlan,
         R.drawable.ic_settings to Texts::tabSettings,
     )
@@ -136,7 +137,9 @@ private fun MainScreens(model: AppViewModel) {
 
                 tab == 1 -> ReportScreen(diary, date, today, { dateText = it.toString() }, model::tell)
 
-                tab == 2 -> PlanScreen(model, diary, today) { medicineId = it }
+                tab == 2 -> AnalysisScreen(diary, today, model::change) { bodyOpen = true }
+
+                tab == 3 -> PlanScreen(model, diary, today) { medicineId = it }
 
                 else -> SettingsScreen(diary, model::change) { reminderId = it }
             }

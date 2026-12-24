@@ -19,4 +19,5 @@ data class Settings(
     val tracking: Tracking = Tracking.BOTH,
     val medicineAlarms: Boolean = true,
     val weighEvery: WeighEvery = WeighEvery.WEEK,
+    val activity: Activity = Activity.SITTING,
 )
