@@ -40,6 +40,8 @@ data class DayLog(
     val weight: Double? = null,
     val note: String = "",
     val doses: Map<String, DoseLog> = emptyMap(),
+    val sleep: List<Sleep> = emptyList(),
+    val body: Map<BodyValue, Double> = emptyMap(),
 )
 
 @Serializable

@@ -96,7 +96,7 @@ class Texts(val language: Language) {
     val otherThings = t("حاجات تانية", "Other things")
     val whatWasIt = t("أكلت أو شربت إيه؟", "What did you eat or drink?")
     val weightAndNotes = t("الوزن والملاحظات", "Weight and notes")
-    val weightLabel = t("الوزن بالكيلو (مرة في الأسبوع)", "Weight in kg (once a week)")
+    val weightLabel = t("الوزن بالكيلو", "Weight in kg")
     val noteLabel = t("ملاحظة للدكتورة", "Note for the doctor")
     val logged = t("اتسجّل", "Logged")
     val plateComplete = t("كامل", "complete")
@@ -230,6 +230,60 @@ class Texts(val language: Language) {
         return listOf(dose(medicine.dose, medicine.unit), times, days).filter { it.isNotEmpty() }.joinToString(" • ")
     }
 
+    // Sleep, weight and body tests
+    val sleep = t("النوم", "Sleep")
+    val sleepCount = t("نمت كام مرة", "Times you slept")
+    val sleptAt = t("نمت الساعة", "Fell asleep at")
+    val wokeAt = t("صحيت الساعة", "Woke up at")
+    val weightDue = t("معاد الوزن", "Time to weigh yourself")
+    val weighEveryTitle = t("بتوزن نفسك كل قد إيه؟", "How often do you weigh yourself?")
+    val bodyTest = t("قياسات الجسم", "Body test")
+    val addBodyTest = t("+ قياسات الجسم (من صورة أو بإيدك)", "+ Body test (photo or typed)")
+    val editBodyTest = t("عدّل قياسات الجسم", "Edit the body test")
+    val deleteBodyTest = t("امسح القياسات دي", "Delete this body test")
+    val clearNumbers = t("فضّي الأرقام", "Clear the numbers")
+    val fromPhoto = t("من صورة", "From a photo")
+    val stepBodyPhoto = t("1. اختار صورة ورقة الجهاز أو الميزان.", "1. Pick a photo of the test paper or the scale.")
+    val pasteNumbers = t("الصق الأرقام", "Paste the numbers")
+    val numbers = t("الأرقام", "Numbers")
+    val testDate = t("يوم القياس", "Test day")
+    val checkNumbers = t("راجع الأرقام على الورقة، وبعدها احفظ.", "Check the numbers against the paper, then save.")
+    val noNumbersInAnswer = t(
+        "الرد المنسوخ مفيهوش أرقام. انسخ الرد كله وجرّب تاني.",
+        "There are no numbers in the copied answer. Copy all of it and try again.",
+    )
+
+    fun slept(minutes: Int) = t("النوم: ${duration(minutes)}", "Sleep: ${duration(minutes)}")
+
+    fun weighEvery(every: WeighEvery) = when (every) {
+        WeighEvery.DAY -> t("كل يوم", "Every day")
+        WeighEvery.WEEK -> t("كل أسبوع", "Every week")
+    }
+
+    /** Says the change too, once there is a new weight to compare. */
+    fun weightBefore(before: Double, now: Double?): String {
+        val change = now?.minus(before) ?: 0.0
+        val line = t("اللي قبله: ${number(before)} كجم", "The one before: ${number(before)} kg")
+        return when {
+            change < 0 -> line + t(" (نزلت ${number(-change)})", " (down ${number(-change)})")
+            change > 0 -> line + t(" (زدت ${number(change)})", " (up ${number(change)})")
+            else -> line
+        }
+    }
+
+    fun body(value: BodyValue) = when (value) {
+        BodyValue.BMI -> t("مؤشر كتلة الجسم", "Body mass index")
+        BodyValue.FAT_PERCENT -> t("دهون الجسم %", "Body fat %")
+        BodyValue.BELLY_FAT -> t("دهون البطن", "Belly fat level")
+        BodyValue.WATER_PERCENT -> t("المياه في الجسم %", "Body water %")
+        BodyValue.MUSCLE_KG -> t("وزن العضلات (كجم)", "Muscle (kg)")
+        BodyValue.BONE_KG -> t("وزن العظام (كجم)", "Bone (kg)")
+        BodyValue.DAILY_CALORIES -> t("حرق الجسم في اليوم (سعر)", "Energy the body burns a day (kcal)")
+    }
+
+    fun bodyLine(values: Map<BodyValue, Double>) =
+        BodyValue.entries.filter { it in values }.joinToString("\n") { "${body(it)}: ${number(values.getValue(it))}" }
+
     // Reminders
     val reminders = t("المنبهات", "Reminders")
     val medicineAlarms = t("يرن في مواعيد الأدوية", "Ring at medicine times")
@@ -327,15 +381,15 @@ class Texts(val language: Language) {
     val stepPhoto = t("1. اختار صورة الورقة الجديدة.", "1. Pick a photo of the new sheet.")
     val pickPhoto = t("اختار الصورة", "Pick the photo")
     val changePhoto = t("غيّر الصورة", "Change the photo")
-    val sheetPhoto = t("ورقة الدكتورة", "The doctor's sheet")
+    val pickedPhoto = t("الصورة اللي اخترتها", "The photo you picked")
     val stepSend = t(
         "2. ابعتها لتطبيق بيقرا الصور. لو الطلب ماوصلش مع الصورة، الصقه هناك لأنه منسوخ.",
         "2. Send it to an app that reads photos. The request is copied too: paste it there if it did not arrive.",
     )
     val sendPhoto = t("ابعت الصورة والطلب", "Send the photo and the request")
     val stepPaste = t(
-        "3. انسخ رده كله، وارجع هنا. هتشوف التعديلات قبل ما تتطبق.",
-        "3. Copy the whole answer and come back. You will see the changes before they are used.",
+        "3. انسخ رده كله، وارجع هنا. هتراجعه قبل ما يتحفظ.",
+        "3. Copy the whole answer and come back. You will check it before it is saved.",
     )
     val pasteAnswer = t("الصق الرد وحدّث النظام", "Paste the answer and update")
     val noChanges = t("مفيش أي تغيير عن النظام الحالي.", "Nothing differs from the current plan.")

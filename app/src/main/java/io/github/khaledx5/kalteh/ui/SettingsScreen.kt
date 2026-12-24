@@ -28,6 +28,7 @@ import io.github.khaledx5.kalteh.domain.Meal
 import io.github.khaledx5.kalteh.domain.Rules
 import io.github.khaledx5.kalteh.domain.ThemeMode
 import io.github.khaledx5.kalteh.domain.Tracking
+import io.github.khaledx5.kalteh.domain.WeighEvery
 import java.time.LocalTime
 
 private const val WATER_STEP = 0.25
@@ -62,6 +63,11 @@ fun SettingsScreen(diary: Diary, onChange: ((Diary) -> Diary) -> Unit, onReminde
             // Each language is written in itself, so it can be found from the other one.
             Choices(listOf("عربي", "English"), settings.language.ordinal) { i ->
                 onChange { it.copy(settings = it.settings.copy(language = Language.entries[i])) }
+            }
+        }
+        Section(texts.weighEveryTitle) {
+            Choices(WeighEvery.entries.map(texts::weighEvery), settings.weighEvery.ordinal) { i ->
+                onChange { it.copy(settings = it.settings.copy(weighEvery = WeighEvery.entries[i])) }
             }
         }
         if (settings.tracking.food) {

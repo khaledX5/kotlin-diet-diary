@@ -19,22 +19,28 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+/** The paths are the ones that may be shared, in shared_files.xml. */
+enum class PhotoKind(val path: String) { PLAN("plan/plan.jpg"), BODY("body/body.jpg") }
+
 class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val diaries = app.kaltEh.diaries
     private val _message = MutableStateFlow(diaries.diary.value.texts.damagedFile.takeIf { diaries.wasDamaged })
-    private val _photo = MutableStateFlow(photoFile.takeIf { it.exists() }?.lastModified())
+    private val _photos = MutableStateFlow(
+        PhotoKind.entries.filter { photoFile(it).exists() }.associateWith { photoFile(it).lastModified() },
+    )
     val diary = diaries.diary
     val message = _message.asStateFlow()
 
     /** Changes with every new photo, so the screen reloads it. */
-    val photo = _photo.asStateFlow()
-    val photoFile get() = File(getApplication<Application>().filesDir, "plan/plan.jpg")
+    val photos = _photos.asStateFlow()
 
     init {
         // Also books the reminders again if the phone dropped them.
         app.kaltEh.alarms.book(diary.value)
         viewModelScope.launch { diaries.saveFailed.collect { if (it) tell(diary.value.texts.saveFailed) } }
     }
+
+    fun photoFile(kind: PhotoKind) = File(getApplication<Application>().filesDir, kind.path)
 
     fun tell(text: String?) = _message.update { text }
 
@@ -47,7 +53,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun usePlan(plan: Plan, today: LocalDate) =
         change { it.copy(plan = plan, previousPlan = it.plan, planDate = today.toString()) }
 
-    fun keepPhoto(uri: Uri) = viewModelScope.launch {
+    fun keepPhoto(kind: PhotoKind, uri: Uri) = viewModelScope.launch {
+        val photoFile = photoFile(kind)
         val saved = withContext(Dispatchers.IO) {
             try {
                 photoFile.parentFile?.mkdirs()
@@ -59,6 +66,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 false
             }
         }
-        if (saved) _photo.value = System.currentTimeMillis() else tell(diary.value.texts.photoFailed)
+        if (saved) {
+            _photos.update { it + (kind to System.currentTimeMillis()) }
+        } else {
+            tell(diary.value.texts.photoFailed)
+        }
     }
 }

@@ -1,28 +1,16 @@
 package io.github.khaledx5.kalteh.ui
 
-import android.content.ClipData
-import android.content.ClipboardManager
-import android.content.Context
-import android.content.Intent
-import android.graphics.Bitmap
-import android.graphics.ImageDecoder
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
@@ -31,17 +19,11 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import androidx.core.content.FileProvider
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.khaledx5.kalteh.domain.Diary
 import io.github.khaledx5.kalteh.domain.Food
 import io.github.khaledx5.kalteh.domain.Plan
@@ -49,13 +31,7 @@ import io.github.khaledx5.kalteh.domain.parsePlan
 import io.github.khaledx5.kalteh.domain.planChanges
 import io.github.khaledx5.kalteh.domain.steppedAmount
 import io.github.khaledx5.kalteh.domain.updatePrompt
-import java.io.File
-import java.io.IOException
 import java.time.LocalDate
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-
-private const val PHOTO_MAX_SIDE = 1600
 
 /** Where a food sits in the plan. */
 private data class FoodPlace(val meal: Int, val variant: Int, val slot: Int, val food: Int)
@@ -116,37 +92,9 @@ fun PlanScreen(model: AppViewModel, diary: Diary, today: LocalDate, onMedicine: 
 @Composable
 private fun UpdateSection(model: AppViewModel, diary: Diary, onPlan: (Plan) -> Unit) {
     val texts = LocalTexts.current
-    val context = LocalContext.current
-    val stamp by model.photo.collectAsStateWithLifecycle()
-    val pick =
-        rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { it?.let(model::keepPhoto) }
-    val photo by produceState<Bitmap?>(null, stamp) {
-        value = if (stamp == null) null else withContext(Dispatchers.IO) { decode(model.photoFile) }
-    }
     Section(texts.planChanged) {
-        Text(texts.stepPhoto)
-        FilledTonalButton({ pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }) {
-            Text(if (photo == null) texts.pickPhoto else texts.changePhoto)
-        }
-        photo?.let {
-            Image(
-                it.asImageBitmap(),
-                texts.sheetPhoto,
-                Modifier.fillMaxWidth().heightIn(max = 420.dp),
-                contentScale = ContentScale.Fit,
-            )
-        }
-        Text(texts.stepSend)
-        FilledTonalButton(
-            { sendPhoto(context, model.photoFile, updatePrompt(diary.plan), texts.sendPhoto) },
-            enabled =
-                photo != null,
-        ) {
-            Text(texts.sendPhoto)
-        }
-        Text(texts.stepPaste)
-        Button({
-            parsePlan(clipboardText(context), texts).fold(
+        PhotoReading(model, PhotoKind.PLAN, updatePrompt(diary.plan), texts.stepPhoto, texts.pasteAnswer) { answer ->
+            parsePlan(answer, texts).fold(
                 {
                     if (planChanges(diary.plan, it, texts).isEmpty()) {
                         model.tell(texts.noChanges)
@@ -156,40 +104,8 @@ private fun UpdateSection(model: AppViewModel, diary: Diary, onPlan: (Plan) -> U
                 },
                 { model.tell(it.message) },
             )
-        }) { Text(texts.pasteAnswer) }
-    }
-}
-
-private fun decode(file: File): Bitmap? = try {
-    if (android.os.Build.VERSION.SDK_INT >= 28) {
-        ImageDecoder.decodeBitmap(ImageDecoder.createSource(file)) { decoder, info, _ ->
-            val side = maxOf(info.size.width, info.size.height)
-            decoder.setTargetSampleSize((side / PHOTO_MAX_SIDE).coerceAtLeast(1))
         }
-    } else {
-        android.graphics.BitmapFactory.decodeFile(
-            file.path,
-            android.graphics.BitmapFactory.Options().apply {
-                inSampleSize =
-                    2
-            },
-        )
     }
-} catch (_: IOException) {
-    null
-}
-
-private fun clipboardText(context: Context): String = context.getSystemService(ClipboardManager::class.java).primaryClip
-    ?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)?.toString().orEmpty()
-
-private fun sendPhoto(context: Context, photo: File, prompt: String, title: String) {
-    context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(title, prompt))
-    val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", photo)
-    val send = Intent(Intent.ACTION_SEND).setType("image/*")
-        .putExtra(Intent.EXTRA_STREAM, uri).putExtra(Intent.EXTRA_TEXT, prompt)
-        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-    send.clipData = ClipData.newRawUri(null, uri)
-    context.startActivity(Intent.createChooser(send, title))
 }
 
 @Composable

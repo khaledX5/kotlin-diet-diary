@@ -18,4 +18,5 @@ data class Settings(
     val language: Language = Language.ARABIC,
     val tracking: Tracking = Tracking.BOTH,
     val medicineAlarms: Boolean = true,
+    val weighEvery: WeighEvery = WeighEvery.WEEK,
 )

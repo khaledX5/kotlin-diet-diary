@@ -22,7 +22,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -37,17 +36,12 @@ import io.github.khaledx5.kalteh.domain.ExtraKind
 import io.github.khaledx5.kalteh.domain.Meal
 import io.github.khaledx5.kalteh.domain.MealLog
 import io.github.khaledx5.kalteh.domain.diaryTime
-import io.github.khaledx5.kalteh.domain.lastWeight
 import io.github.khaledx5.kalteh.domain.ownMealId
 import io.github.khaledx5.kalteh.domain.ownMeals
 import io.github.khaledx5.kalteh.domain.warnings
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
-
-private const val FIRST_WEIGHT = 80.0
-private const val WEIGHT_STEP = 0.1
-val weightRange = 30.0..300.0
 
 @Composable
 fun DateBar(date: LocalDate, today: LocalDate, onDate: (LocalDate) -> Unit) {
@@ -71,6 +65,7 @@ fun TodayScreen(
     onDate: (LocalDate) -> Unit,
     onMeal: (String) -> Unit,
     onMedicine: (String) -> Unit,
+    onBody: () -> Unit,
     scroll: ScrollState,
 ) {
     val day = diary.day(date)
@@ -109,7 +104,8 @@ fun TodayScreen(
                 model.changeDay(date) { it.copy(extras = it.extras - gone) }
             }
         }
-        WeightAndNote(model, diary, date)
+        SleepCard(diary, date) { sleep -> model.changeDay(date) { it.copy(sleep = sleep) } }
+        WeightAndNote(model, diary, date, onBody)
     }
     adding?.let { kind ->
         ExtraDialog(kind, { adding = null }) { text ->
@@ -228,33 +224,4 @@ private fun ExtraDialog(kind: ExtraKind, onClose: () -> Unit, onSave: (String) -
         },
         dismissButton = { TextButton(onClose) { Text(texts.cancel) } },
     )
-}
-
-@Composable
-private fun WeightAndNote(model: AppViewModel, diary: Diary, date: LocalDate) {
-    val texts = LocalTexts.current
-    val day = diary.day(date)
-    var note by remember(date) { mutableStateOf(day.note) }
-    Section(texts.weightAndNotes) {
-        key(date) {
-            NumberStepper(
-                texts.weightLabel,
-                day.weight,
-                diary.lastWeight(date) ?: FIRST_WEIGHT,
-                WEIGHT_STEP,
-                weightRange,
-            ) {
-                model.changeDay(date) { d -> d.copy(weight = it) }
-            }
-        }
-        OutlinedTextField(
-            note,
-            {
-                note = it
-                model.changeDay(date) { d -> d.copy(note = it) }
-            },
-            Modifier.fillMaxWidth(),
-            label = { Text(texts.noteLabel) },
-        )
-    }
 }
