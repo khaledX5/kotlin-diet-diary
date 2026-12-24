@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>خطتك وصلت - كلت إيه؟</title>
+<style>
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #E3EBCB; color: #26331C;
+    font: 17px/1.7 system-ui, "Noto Sans Arabic", sans-serif; }
+  main { box-sizing: border-box; width: min(100% - 32px, 420px); margin: 24px 0; padding: 28px 24px;
+    background: #fff; border-radius: 28px; text-align: center; }
+  svg { width: 132px; height: 132px; }
+  h1 { margin: 12px 0 4px; font-size: 26px; }
+  p { margin: 8px 0; }
+  .soft { color: #4E5B39; font-size: 15px; }
+  a, button { box-sizing: border-box; display: block; width: 100%; margin-top: 14px; padding: 13px; border-radius: 26px;
+    font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; }
+  a { background: #B83D24; color: #fff; }
+  button { background: none; color: #26331C; border: 1px solid #8A9871; }
+  a:focus-visible, button:focus-visible { outline: 3px solid #3B6E31; outline-offset: 3px; }
+  [hidden] { display: none; }
+</style>
+</head>
+<body>
+<main>
+  <svg viewBox="0 0 120 120" aria-hidden="true">
+    <circle cx="60" cy="60" r="56" fill="#FFFEFA" stroke="#CBD0B2" stroke-width="2"/>
+    <circle cx="60" cy="60" r="41" fill="#F0F1E0"/>
+    <path d="M60 60V19M60 60L95.5 80.5M60 60L24.5 80.5" stroke="#CBD0B2" stroke-width="3" stroke-dasharray="0 7" stroke-linecap="round"/>
+  </svg>
+  <div id="ready" hidden>
+    <h1>خطتك وصلت</h1>
+    <p>افتحها في تطبيق "كلت إيه؟"، وراجعها قبل ما تستخدمها.</p>
+    <a id="open" href="#">افتح الخطة في التطبيق</a>
+    <button id="copy" type="button">انسخ اللينك</button>
+    <p class="soft" id="said" aria-live="polite"></p>
+    <p class="soft">لو التطبيق مافتحش: انسخ اللينك، وافتح التطبيق، ومن "النظام" اختار "لينك أو ملف".</p>
+    <p class="soft">التطبيق شغال على Android بس. الخطة جوه اللينك نفسه، ومش بتتبعت لأي سيرفر.</p>
+  </div>
+  <div id="broken">
+    <h1>اللينك ناقص</h1>
+    <p>اطلب من الدكتور يبعته تاني، أو يبعت الخطة كملف.</p>
+  </div>
+</main>
+<script>
+  const show = () => {
+    const plan = location.hash.slice(1);
+    const good = /^[A-Za-z0-9_-]{20,}$/.test(plan);
+    document.getElementById('ready').hidden = !good;
+    document.getElementById('broken').hidden = good;
+    if (!good) return;
+    document.getElementById('open').href =
+      'intent://plan/' + plan + '#Intent;scheme=kalteh;package=io.github.khaledx5.kalteh;end';
+  };
+  document.getElementById('copy').addEventListener('click', async () => {
+    const said = document.getElementById('said');
+    try {
+      await navigator.clipboard.writeText(location.href);
+      said.textContent = 'اتنسخ ✓';
+    } catch {
+      said.textContent = 'النسخ مانفعش. انسخ اللينك من شريط العنوان.';
+    }
+  });
+  addEventListener('hashchange', show);
+  show();
+</script>
+</body>
+</html>
