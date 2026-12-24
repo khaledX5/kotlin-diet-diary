@@ -47,6 +47,7 @@ import io.github.khaledx5.kalteh.domain.Food
 import io.github.khaledx5.kalteh.domain.Plan
 import io.github.khaledx5.kalteh.domain.parsePlan
 import io.github.khaledx5.kalteh.domain.planChanges
+import io.github.khaledx5.kalteh.domain.steppedAmount
 import io.github.khaledx5.kalteh.domain.updatePrompt
 import java.io.File
 import java.io.IOException
@@ -244,7 +245,21 @@ private fun FoodDialog(food: Food, onClose: () -> Unit, onSave: (Food) -> Unit) 
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(name, { name = it }, label = { Text(texts.foodName) })
-                OutlinedTextField(amount, { amount = it }, label = { Text(texts.foodAmount) })
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    val less = steppedAmount(amount, -1)
+                    val more = steppedAmount(amount, 1)
+                    StepButton("−", texts.less(texts.foodAmount), less != null) { less?.let { amount = it } }
+                    OutlinedTextField(
+                        amount,
+                        { amount = it },
+                        Modifier.weight(1f),
+                        label = { Text(texts.foodAmount) },
+                    )
+                    StepButton("+", texts.more(texts.foodAmount), more != null) { more?.let { amount = it } }
+                }
                 Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
                     Text(texts.waitsForAnswer)
                     Switch(pending, { pending = it })

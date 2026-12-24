@@ -1,5 +1,7 @@
 package io.github.khaledx5.kalteh.ui
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -11,9 +13,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
@@ -22,8 +22,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TimeInput
-import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,12 +29,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import io.github.khaledx5.kalteh.domain.Diary
 import io.github.khaledx5.kalteh.domain.Meal
 import io.github.khaledx5.kalteh.domain.MealLog
 import io.github.khaledx5.kalteh.domain.Picks
 import io.github.khaledx5.kalteh.domain.SlotState
+import io.github.khaledx5.kalteh.domain.diaryTime
 import io.github.khaledx5.kalteh.domain.mealLog
 import io.github.khaledx5.kalteh.domain.slotStates
 import io.github.khaledx5.kalteh.domain.suggest
@@ -44,12 +44,10 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
 
+private const val MEAL_TIME_STEP = 5
+
 private fun picksOf(log: MealLog?): Picks =
     log?.foods.orEmpty().groupBy { it.slotId }.mapValues { (_, foods) -> foods.associate { it.foodId to it.count } }
-
-/** Hours before 5 belong to the night of the same diary day. */
-private fun at(date: LocalDate, time: LocalTime): LocalDateTime =
-    (if (time.hour < 5) date.plusDays(1) else date).atTime(time)
 
 @Composable
 fun MealScreen(model: AppViewModel, diary: Diary, date: LocalDate, meal: Meal, onDone: () -> Unit) {
@@ -63,8 +61,7 @@ fun MealScreen(model: AppViewModel, diary: Diary, date: LocalDate, meal: Meal, o
     var other by remember { mutableStateOf(saved?.other.orEmpty()) }
     var ready by remember { mutableStateOf(saved?.ready ?: false) }
     var pickedTime by remember { mutableStateOf(saved?.let { LocalDateTime.parse(it.time) }) }
-    var askTime by remember { mutableStateOf(false) }
-    val shownTime = pickedTime ?: at(date, LocalTime.now())
+    val shownTime = pickedTime ?: diaryTime(date, LocalTime.now())
     val draft = mealLog(meal, variant, picks, shownTime.toString(), other, ready)
 
     Column(Modifier.fillMaxSize().imePadding()) {
@@ -103,9 +100,8 @@ fun MealScreen(model: AppViewModel, diary: Diary, date: LocalDate, meal: Meal, o
                     Text(texts.readyFood)
                     Switch(ready, { ready = it })
                 }
-                Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                    Text(texts.at(shownTime.toString()))
-                    TextButton({ askTime = true }) { Text(texts.changeTime) }
+                TimeStepper(texts.whenEaten, shownTime.toLocalTime(), MEAL_TIME_STEP) {
+                    pickedTime = diaryTime(date, it)
                 }
                 if (saved != null) {
                     TextButton({
@@ -127,12 +123,6 @@ fun MealScreen(model: AppViewModel, diary: Diary, date: LocalDate, meal: Meal, o
                     enabled = draft.foods.isNotEmpty() || draft.other.isNotBlank(),
                 ) { Text(texts.saveMeal) }
             }
-        }
-    }
-    if (askTime) {
-        TimeDialog(texts.whenEaten, shownTime.toLocalTime(), { askTime = false }) {
-            pickedTime = at(date, it)
-            askTime = false
         }
     }
 }
@@ -168,39 +158,41 @@ private fun SlotPicker(state: SlotState, picked: Map<String, Int>, onCount: (Str
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             slot.options.forEach { food ->
                 val count = picked[food.id] ?: 0
-                FilterChip(
-                    count > 0,
-                    { onCount(food.id, if (count > 0) 0 else 1) },
-                    {
-                        Column(Modifier.padding(vertical = 4.dp)) {
-                            Text(texts.plan(food.name))
-                            Text(
-                                texts.plan(food.amount) + if (food.pending) texts.waitsForDoctor else "",
-                                style = MaterialTheme.typography.bodySmall,
-                            )
-                        }
-                    },
-                    trailingIcon = if (count > 0) {
-                        { TextButton({ onCount(food.id, count + 1) }) { Text("×$count  +") } }
-                    } else {
-                        null
-                    },
-                )
+                FoodPill(
+                    texts.plan(food.name),
+                    texts.plan(food.amount) + if (food.pending) texts.waitsForDoctor else "",
+                    count,
+                ) { onCount(food.id, it) }
             }
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+/** Tapping the food or + adds one, − takes one off. */
 @Composable
-fun TimeDialog(title: String, start: LocalTime, onClose: () -> Unit, onPick: (LocalTime) -> Unit) {
+private fun FoodPill(name: String, amount: String, count: Int, onCount: (Int) -> Unit) {
     val texts = LocalTexts.current
-    val state = rememberTimePickerState(start.hour, start.minute, is24Hour = false)
-    AlertDialog(
-        onDismissRequest = onClose,
-        title = { Text(title) },
-        text = { InAppLanguage { TimeInput(state) } },
-        confirmButton = { Button({ onPick(LocalTime.of(state.hour, state.minute)) }) { Text(texts.ok) } },
-        dismissButton = { TextButton(onClose) { Text(texts.cancel) } },
-    )
+    val colors = MaterialTheme.colorScheme
+    val picked = count > 0
+    Surface(
+        shape = MaterialTheme.shapes.small,
+        color = if (picked) colors.secondaryContainer else Color.Transparent,
+        border = if (picked) null else BorderStroke(1.dp, colors.outlineVariant),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(
+                Modifier.weight(1f, fill = false).clickable { onCount(count + 1) }
+                    .padding(start = 14.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
+            ) {
+                Text(name, style = MaterialTheme.typography.labelLarge)
+                Text(amount, style = MaterialTheme.typography.bodySmall)
+            }
+            val button = if (picked) colors.surfaceContainer else colors.secondaryContainer
+            if (picked) {
+                StepButton("−", texts.less(name), container = button) { onCount(count - 1) }
+                Text("$count", Modifier.padding(horizontal = 4.dp), style = MaterialTheme.typography.titleMedium)
+            }
+            StepButton("+", texts.more(name), container = button) { onCount(count + 1) }
+        }
+    }
 }

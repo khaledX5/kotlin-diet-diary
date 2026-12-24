@@ -90,8 +90,7 @@ class Texts(val language: Language) {
     val dayBefore = t("اللي قبله", "Previous")
     val dayAfter = t("اللي بعده", "Next")
     val mealComplete = t("الوجبة كاملة", "Meal complete")
-    val glassOfWater = t("+ كوباية (ربع لتر)", "+ Glass (0.25 L)")
-    val removeOne = t("شيل واحدة", "Remove one")
+    val glassOfWater = t("كوباية (ربع لتر)", "Glass (0.25 L)")
     val otherThings = t("حاجات تانية", "Other things")
     val whatWasIt = t("أكلت أو شربت إيه؟", "What did you eat or drink?")
     val weightAndNotes = t("الوزن والملاحظات", "Weight and notes")
@@ -157,7 +156,6 @@ class Texts(val language: Language) {
     val details = t("تفاصيل", "Details")
     val ateOffPlan = t("أكلت حاجة بره النظام؟", "Did you eat anything off the plan?")
     val readyFood = t("أكل جاهز أو مقلي", "Fast or fried food")
-    val changeTime = t("غيّر المعاد", "Change time")
     val deleteMeal = t("امسح تسجيل الوجبة", "Delete this meal log")
     val saveMeal = t("احفظ الوجبة", "Save meal")
     val whenEaten = t("أكلت الساعة كام؟", "When did you eat?")
@@ -165,8 +163,6 @@ class Texts(val language: Language) {
     val done = t("تمام ✅", "Done ✅")
     val pickOne = t("اختار واحد", "Pick one")
     val waitsForDoctor = t(" • مستني الدكتورة", " • waits for the doctor")
-
-    fun at(time: String) = t("المعاد: ${time(time)}", "Time: ${time(time)}")
 
     fun pickOneOrFill(left: Int) = t("اختار واحد، أو كمّل $left", "Pick one, or fill $left")
 

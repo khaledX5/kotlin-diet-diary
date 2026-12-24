@@ -65,6 +65,11 @@ data class Diary(
     fun isDayBeforeCheckup(date: LocalDate) = checkupDay != null && date.plusDays(1).dayOfWeek == checkupDay
 }
 
+/** The newest weight up to [date], where the next one starts from. */
+fun Diary.lastWeight(date: LocalDate): Double? = days.filter { (day, log) ->
+    LocalDate.parse(day) <= date && log.weight != null
+}.maxByOrNull { it.key }?.value?.weight
+
 val Diary.texts get() = Texts.of(settings.language)
 
 const val CUP_LITERS = 0.25

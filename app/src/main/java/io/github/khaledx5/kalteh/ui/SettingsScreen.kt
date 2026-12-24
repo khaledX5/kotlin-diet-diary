@@ -7,18 +7,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TimeInput
-import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -26,10 +21,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.khaledx5.kalteh.domain.Diary
 import io.github.khaledx5.kalteh.domain.Language
@@ -127,60 +118,20 @@ private fun RulesSection(rules: Rules, onRules: (Rules) -> Unit) {
 }
 
 @Composable
-private fun CountStepper(name: String, value: Int, range: IntRange, onValue: (Int) -> Unit) =
-    Stepper(name, value.toString(), value > range.first, value < range.last) { onValue(value + it) }
-
-@Composable
-private fun Stepper(name: String, value: String, canLower: Boolean, canRaise: Boolean, onStep: (Int) -> Unit) {
-    val texts = LocalTexts.current
-    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
-        Text(name, Modifier.weight(1f))
-        StepButton("−", texts.less(name), canLower) { onStep(-1) }
-        Text(
-            value,
-            Modifier.widthIn(min = 72.dp).semantics { contentDescription = "$name: $value" },
-            style = MaterialTheme.typography.titleSmall,
-            textAlign = TextAlign.Center,
-        )
-        StepButton("+", texts.more(name), canRaise) { onStep(1) }
-    }
-}
-
-@Composable
-private fun StepButton(sign: String, label: String, enabled: Boolean, onClick: () -> Unit) {
-    FilledTonalIconButton(onClick, enabled = enabled) {
-        Text(
-            sign,
-            Modifier.clearAndSetSemantics { contentDescription = label },
-            style = MaterialTheme.typography.titleLarge,
-        )
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
 private fun MealTimeDialog(meal: Meal, onClose: () -> Unit, onSave: (LocalTime, LocalTime) -> Unit) {
     val texts = LocalTexts.current
-    val from = LocalTime.parse(meal.start)
-    val to = LocalTime.parse(meal.end)
-    val start = rememberTimePickerState(from.hour, from.minute, is24Hour = false)
-    val end = rememberTimePickerState(to.hour, to.minute, is24Hour = false)
+    var start by remember { mutableStateOf(LocalTime.parse(meal.start)) }
+    var end by remember { mutableStateOf(LocalTime.parse(meal.end)) }
     AlertDialog(
         onDismissRequest = onClose,
         title = { Text(texts.plan(meal.name)) },
         text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                Text(texts.mealFrom, style = MaterialTheme.typography.titleSmall)
-                InAppLanguage { TimeInput(start) }
-                Text(texts.mealTo, style = MaterialTheme.typography.titleSmall)
-                InAppLanguage { TimeInput(end) }
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                TimeStepper(texts.mealFrom, start) { start = it }
+                TimeStepper(texts.mealTo, end) { end = it }
             }
         },
-        confirmButton = {
-            Button({ onSave(LocalTime.of(start.hour, start.minute), LocalTime.of(end.hour, end.minute)) }) {
-                Text(texts.save)
-            }
-        },
+        confirmButton = { Button({ onSave(start, end) }) { Text(texts.save) } },
         dismissButton = { TextButton(onClose) { Text(texts.cancel) } },
     )
 }
