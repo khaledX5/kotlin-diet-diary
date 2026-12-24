@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -33,6 +34,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.khaledx5.kalteh.R
 import io.github.khaledx5.kalteh.domain.Texts
 import io.github.khaledx5.kalteh.domain.diaryDate
+import io.github.khaledx5.kalteh.domain.isOwnMeal
 import java.time.LocalDate
 import java.time.LocalDateTime
 
@@ -59,8 +61,10 @@ private fun MainScreens(model: AppViewModel) {
     var dateText by rememberSaveable { mutableStateOf(today.toString()) }
     var tab by rememberSaveable { mutableStateOf(0) }
     var mealId by rememberSaveable { mutableStateOf<String?>(null) }
+    var medicineId by rememberSaveable { mutableStateOf<String?>(null) }
     val date = LocalDate.parse(dateText)
     val snack = remember { SnackbarHostState() }
+    val todayScroll = rememberScrollState()
 
     // The app can stay open for days: follow the new day unless an older one was picked on purpose.
     LifecycleResumeEffect(Unit) {
@@ -77,13 +81,20 @@ private fun MainScreens(model: AppViewModel) {
             model.tell(null)
         }
     }
-    BackHandler(mealId != null || tab != 0) { if (mealId != null) mealId = null else tab = 0 }
+    val close = {
+        mealId = null
+        medicineId = null
+    }
 
     val meal = diary.plan.meals.find { it.id == mealId }
+    val ownMeal = mealId?.takeIf(::isOwnMeal)
+    val medicine = medicineId
+    val pageOpen = meal != null || ownMeal != null || medicine != null
+    BackHandler(pageOpen || tab != 0) { if (pageOpen) close() else tab = 0 }
     Scaffold(
         snackbarHost = { SnackbarHost(snack) },
         bottomBar = {
-            if (meal == null) {
+            if (!pageOpen) {
                 NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
                     tabs.forEachIndexed { i, (icon, label) ->
                         NavigationBarItem(tab == i, {
@@ -96,10 +107,27 @@ private fun MainScreens(model: AppViewModel) {
     ) { padding ->
         Box(Modifier.padding(padding)) {
             when {
-                meal != null -> MealScreen(model, diary, date, meal) { mealId = null }
-                tab == 0 -> TodayScreen(model, diary, date, today, { dateText = it.toString() }) { mealId = it }
+                meal != null -> MealScreen(model, diary, date, meal, close)
+
+                ownMeal != null -> OwnMealScreen(model, diary, date, ownMeal, close)
+
+                medicine != null -> MedicineScreen(model, diary, medicine, date, close)
+
+                tab == 0 -> TodayScreen(
+                    model,
+                    diary,
+                    date,
+                    today,
+                    { dateText = it.toString() },
+                    { mealId = it },
+                    { medicineId = it },
+                    todayScroll,
+                )
+
                 tab == 1 -> ReportScreen(diary, date, today, { dateText = it.toString() }, model::tell)
-                tab == 2 -> PlanScreen(model, diary, today)
+
+                tab == 2 -> PlanScreen(model, diary, today) { medicineId = it }
+
                 else -> SettingsScreen(diary, model::change)
             }
         }

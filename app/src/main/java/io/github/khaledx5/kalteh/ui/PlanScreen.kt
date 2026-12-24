@@ -77,7 +77,7 @@ private fun Plan.withFood(at: FoodPlace, food: Food) = copy(
 )
 
 @Composable
-fun PlanScreen(model: AppViewModel, diary: Diary, today: LocalDate) {
+fun PlanScreen(model: AppViewModel, diary: Diary, today: LocalDate, onMedicine: (String) -> Unit) {
     val texts = LocalTexts.current
     var offered by remember { mutableStateOf<Plan?>(null) }
     var editing by remember { mutableStateOf<Pair<FoodPlace, Food>?>(null) }
@@ -85,6 +85,8 @@ fun PlanScreen(model: AppViewModel, diary: Diary, today: LocalDate) {
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        if (diary.settings.tracking.medicine) MedicineList(diary.medicines, onMedicine)
+        if (!diary.settings.tracking.food) return@Column
         Text(texts.doctorsPlan, style = MaterialTheme.typography.headlineMedium)
         UpdateSection(model, diary) { offered = it }
         diary.previousPlan?.let { old ->

@@ -39,6 +39,7 @@ data class DayLog(
     val extras: List<Extra> = emptyList(),
     val weight: Double? = null,
     val note: String = "",
+    val doses: Map<String, DoseLog> = emptyMap(),
 )
 
 @Serializable
@@ -49,6 +50,7 @@ data class Diary(
     val days: Map<String, DayLog> = emptyMap(),
     val checkupDay: DayOfWeek? = null,
     val settings: Settings = Settings(),
+    val medicines: List<Medicine> = emptyList(),
     val schema: Int = 0,
 ) {
     fun day(date: LocalDate) = days[date.toString()] ?: DayLog()
@@ -80,10 +82,12 @@ fun diaryDate(now: LocalDateTime): LocalDate = now.minusHours(DAY_STARTS_AT_HOUR
 
 /** What the sheet's rules say about [date] right now. */
 fun warnings(diary: Diary, date: LocalDate): List<String> {
+    if (!diary.settings.tracking.food) return emptyList()
     val texts = diary.texts
     val rules = diary.plan.rules
     val day = diary.day(date)
-    val times = day.meals.values.sortedBy { it.time }
+    // A snack between two meals is no meal of the plan, so the gap does not count from it.
+    val times = day.meals.filterKeys { !isOwnMeal(it) }.values.sortedBy { it.time }
     val gaps = times.zipWithNext().mapNotNull { (a, b) ->
         val gap = Duration.between(LocalDateTime.parse(a.time), LocalDateTime.parse(b.time)).toMinutes()
         texts.gapTooShort(a, b, rules.minHoursBetweenMeals)

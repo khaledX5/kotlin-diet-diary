@@ -6,5 +6,15 @@ enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
 enum class Language { ARABIC, ENGLISH }
 
+enum class Tracking(val food: Boolean, val medicine: Boolean) {
+    BOTH(true, true),
+    FOOD(true, false),
+    MEDICINE(false, true),
+}
+
 @Serializable
-data class Settings(val theme: ThemeMode = ThemeMode.SYSTEM, val language: Language = Language.ARABIC)
+data class Settings(
+    val theme: ThemeMode = ThemeMode.SYSTEM,
+    val language: Language = Language.ARABIC,
+    val tracking: Tracking = Tracking.BOTH,
+)

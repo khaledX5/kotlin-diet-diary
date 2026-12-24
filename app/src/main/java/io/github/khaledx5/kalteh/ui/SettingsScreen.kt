@@ -27,7 +27,7 @@ import io.github.khaledx5.kalteh.domain.Language
 import io.github.khaledx5.kalteh.domain.Meal
 import io.github.khaledx5.kalteh.domain.Rules
 import io.github.khaledx5.kalteh.domain.ThemeMode
-import java.time.DayOfWeek
+import io.github.khaledx5.kalteh.domain.Tracking
 import java.time.LocalTime
 
 private const val WATER_STEP = 0.25
@@ -36,9 +36,6 @@ private val gapRange = 0..12
 private val readyRange = 0..14
 private val marketRange = 0..5
 private val sugarRange = 0..10
-
-/** The week as it is read in Egypt, starting on Saturday. */
-private val weekDays = List(DayOfWeek.entries.size) { DayOfWeek.SATURDAY.plus(it.toLong()) }
 
 @Composable
 fun SettingsScreen(diary: Diary, onChange: ((Diary) -> Diary) -> Unit) {
@@ -50,6 +47,11 @@ fun SettingsScreen(diary: Diary, onChange: ((Diary) -> Diary) -> Unit) {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(texts.tabSettings, style = MaterialTheme.typography.headlineMedium)
+        Section(texts.trackingTitle) {
+            Choices(Tracking.entries.map(texts::tracking), settings.tracking.ordinal) { i ->
+                onChange { it.copy(settings = it.settings.copy(tracking = Tracking.entries[i])) }
+            }
+        }
         Section(texts.look) {
             Choices(ThemeMode.entries.map(texts::theme), settings.theme.ordinal) { i ->
                 onChange { it.copy(settings = it.settings.copy(theme = ThemeMode.entries[i])) }
@@ -61,10 +63,12 @@ fun SettingsScreen(diary: Diary, onChange: ((Diary) -> Diary) -> Unit) {
                 onChange { it.copy(settings = it.settings.copy(language = Language.entries[i])) }
             }
         }
-        Section(texts.mealTimes) {
-            diary.plan.meals.forEach { meal -> MealTimeRow(meal) { editing = meal } }
+        if (settings.tracking.food) {
+            Section(texts.mealTimes) {
+                diary.plan.meals.forEach { meal -> MealTimeRow(meal) { editing = meal } }
+            }
+            RulesSection(diary.plan.rules) { rules -> onChange { it.copy(plan = it.plan.copy(rules = rules)) } }
         }
-        RulesSection(diary.plan.rules) { rules -> onChange { it.copy(plan = it.plan.copy(rules = rules)) } }
         Section(texts.checkupDay) {
             Text(texts.checkupHint)
             Choices(weekDays.map(texts::weekDay), weekDays.indexOf(diary.checkupDay)) { i ->

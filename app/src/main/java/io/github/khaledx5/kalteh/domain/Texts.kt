@@ -68,8 +68,8 @@ class Texts(val language: Language) {
     fun weekDay(day: DayOfWeek): String =
         if (isArabic) arabicDays.getValue(day) else day.getDisplayName(TextStyle.FULL, locale)
 
-    fun food(food: EatenFood) =
-        "${plan(food.name)} (${plan(food.amount)})" + if (food.count > 1) " ×${food.count}" else ""
+    fun food(food: EatenFood) = plan(food.name) + (if (food.amount.isBlank()) "" else " (${plan(food.amount)})") +
+        if (food.count > 1) " ×${food.count}" else ""
 
     fun foods(log: MealLog) = log.foods.joinToString(comma, transform = ::food)
 
@@ -168,6 +168,66 @@ class Texts(val language: Language) {
 
     fun leftOf(left: Int, need: Int) = t("فاضل $left من $need", "$left of $need left")
 
+    // Meals beside the plan
+    val snack = t("سناكس", "Snack")
+    val mealIdeas = listOf(t("سحور", "Late meal"), t("قبل التمرين", "Before training"))
+    val ownMeals = t("السناكس ووجبات تانية", "Snacks and other meals")
+    val addMeal = t("+ ضيف وجبة", "+ Add a meal")
+    val mealName = t("اسم الوجبة", "Meal name")
+    val foodExample = t("صنف، زي تفاحة", "A food, such as an apple")
+
+    // Medicines
+    val medicines = t("الأدوية", "Medicines")
+    val addMedicine = t("+ ضيف دوا", "+ Add a medicine")
+    val newMedicine = t("دوا جديد", "New medicine")
+    val stopMedicine = t("وقّف الدوا ده", "Stop this medicine")
+    val medicineName = t("اسم الدوا", "Medicine name")
+    val doseAmount = t("الجرعة", "Dose")
+    val doseTimes = t("المواعيد", "Times")
+    val timesADay = t("كام مرة في اليوم", "Times a day")
+    val whenNeeded = t("عند اللزوم", "when needed")
+    val whenNeededHint =
+        t("من غير مواعيد: بتسجّله بـ + وقت ما تاخده.", "No fixed times: log it with + when you take it.")
+    val onDays = t("في أيام إيه؟", "On which days?")
+    val everyDay = t("كل يوم", "Every day")
+    val medicineNote = t("ملاحظة، زي: بعد الأكل", "A note, such as: after food")
+    val takeIt = t("أخدته", "Taken")
+    val undo = t("تراجع", "Undo")
+
+    fun unit(unit: DoseUnit) = when (unit) {
+        DoseUnit.TABLET -> t("قرص", "tablet")
+        DoseUnit.CAPSULE -> t("كبسولة", "capsule")
+        DoseUnit.SPOON -> t("معلقة", "spoon")
+        DoseUnit.ML -> t("مل", "ml")
+        DoseUnit.DROP -> t("نقطة", "drop")
+        DoseUnit.INJECTION -> t("حقنة", "injection")
+        DoseUnit.PUFF -> t("بخة", "puff")
+        DoseUnit.SACHET -> t("كيس", "sachet")
+    }
+
+    fun dose(amount: Double, unit: DoseUnit) = "${number(amount)} ${unit(unit)}"
+
+    fun firstDose(due: LocalDateTime, today: LocalDate): String {
+        val day = if (due.toLocalDate() == today) this.today else day(due.toLocalDate())
+        return t("اتضاف. أول جرعة: ", "Added. First dose: ") + day + comma + time(due.toString())
+    }
+
+    fun doseNumber(number: Int) = t("الجرعة $number", "Dose $number")
+
+    fun doseLine(dose: Dose) = "${dose(dose.medicine.dose, dose.medicine.unit)}$comma${time(dose.due.toString())}"
+
+    fun lateDose(dose: Dose) = doseLine(dose) + t(" (فات معاده)", " (late)")
+
+    fun takenAt(log: DoseLog) = "✓ ${dose(log.dose, log.unit)}$comma${time(log.time)}"
+
+    fun takenLine(log: DoseLog) = "${log.name}: ${takenAt(log)}"
+
+    fun schedule(medicine: Medicine): String {
+        val times = medicine.times.joinToString(comma) { clock(LocalTime.parse(it.time)) }.ifEmpty { whenNeeded }
+        val days = medicine.days.sorted().joinToString(comma, transform = ::weekDay)
+        return listOf(dose(medicine.dose, medicine.unit), times, days).filter { it.isNotEmpty() }.joinToString(" • ")
+    }
+
     // Report
     val thisDay = t("اليوم ده", "This day")
     val week = t("الأسبوع", "Week")
@@ -253,6 +313,7 @@ class Texts(val language: Language) {
 
     // Settings
     val look = t("المظهر", "Look")
+    val trackingTitle = t("بتابع إيه؟", "What do you follow?")
     val languageTitle = t("اللغة", "Language")
     val mealTimes = t("مواعيد الوجبات", "Meal times")
     val mealFrom = t("من", "From")
@@ -273,6 +334,12 @@ class Texts(val language: Language) {
         ThemeMode.SYSTEM -> t("زي الموبايل", "Same as phone")
         ThemeMode.LIGHT -> t("نهاري", "Light")
         ThemeMode.DARK -> t("مسائي", "Dark")
+    }
+
+    fun tracking(tracking: Tracking) = when (tracking) {
+        Tracking.BOTH -> t("أكل وأدوية", "Food and medicines")
+        Tracking.FOOD -> t("أكل بس", "Food only")
+        Tracking.MEDICINE -> t("أدوية بس", "Medicines only")
     }
 
     fun litersText(amount: Double) = t("${number(amount)} لتر", "${number(amount)} L")

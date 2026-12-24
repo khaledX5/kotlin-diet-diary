@@ -1,5 +1,6 @@
 package io.github.khaledx5.kalteh.ui
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -8,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -30,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.github.khaledx5.kalteh.domain.CUP_LITERS
+import io.github.khaledx5.kalteh.domain.DayLog
 import io.github.khaledx5.kalteh.domain.Diary
 import io.github.khaledx5.kalteh.domain.Extra
 import io.github.khaledx5.kalteh.domain.ExtraKind
@@ -37,6 +38,8 @@ import io.github.khaledx5.kalteh.domain.Meal
 import io.github.khaledx5.kalteh.domain.MealLog
 import io.github.khaledx5.kalteh.domain.diaryTime
 import io.github.khaledx5.kalteh.domain.lastWeight
+import io.github.khaledx5.kalteh.domain.ownMealId
+import io.github.khaledx5.kalteh.domain.ownMeals
 import io.github.khaledx5.kalteh.domain.warnings
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -67,15 +70,18 @@ fun TodayScreen(
     today: LocalDate,
     onDate: (LocalDate) -> Unit,
     onMeal: (String) -> Unit,
+    onMedicine: (String) -> Unit,
+    scroll: ScrollState,
 ) {
     val day = diary.day(date)
+    val follow = diary.settings.tracking
     var adding by remember { mutableStateOf<ExtraKind?>(null) }
     val addExtra = { kind: ExtraKind, text: String ->
         val time = if (date == today) LocalDateTime.now() else diaryTime(date, LocalTime.now())
         model.changeDay(date) { it.copy(extras = it.extras + Extra(kind, text.trim(), time.toString())) }
     }
     Column(
-        Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(16.dp),
+        Modifier.fillMaxSize().imePadding().verticalScroll(scroll).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         DateBar(date, today, onDate)
@@ -88,14 +94,20 @@ fun TodayScreen(
                 ),
             ) { list.forEach { Text("• $it", Modifier.padding(16.dp, 6.dp)) } }
         }
-        DayPlate(diary.plan.meals, day, onMeal)
-        diary.plan.meals.firstOrNull { it.id !in day.meals }?.let { NextMeal(it) { onMeal(it.id) } }
-        diary.plan.meals.forEach { meal -> day.meals[meal.id]?.let { MealCard(meal, it) { onMeal(meal.id) } } }
-        WaterCard(day.waterCups, diary.plan.rules.waterLiters) { cups ->
-            model.changeDay(date) { it.copy(waterCups = (it.waterCups + cups).coerceAtLeast(0)) }
+        if (follow.food) {
+            DayPlate(diary.plan.meals, day, onMeal)
+            diary.plan.meals.firstOrNull { it.id !in day.meals }?.let { NextMeal(it) { onMeal(it.id) } }
+            diary.plan.meals.forEach { meal -> day.meals[meal.id]?.let { MealCard(meal, it) { onMeal(meal.id) } } }
+            OwnMealsCard(day, onMeal)
         }
-        ExtrasCard(day.extras, { if (it == ExtraKind.SUGAR) addExtra(it, "") else adding = it }) { gone ->
-            model.changeDay(date) { it.copy(extras = it.extras - gone) }
+        if (follow.medicine) MedicinesCard(model, diary, date, today, onMedicine)
+        if (follow.food) {
+            WaterCard(day.waterCups, diary.plan.rules.waterLiters) { cups ->
+                model.changeDay(date) { it.copy(waterCups = (it.waterCups + cups).coerceAtLeast(0)) }
+            }
+            ExtrasCard(day.extras, { if (it == ExtraKind.SUGAR) addExtra(it, "") else adding = it }) { gone ->
+                model.changeDay(date) { it.copy(extras = it.extras - gone) }
+            }
         }
         WeightAndNote(model, diary, date)
     }
@@ -125,6 +137,23 @@ private fun NextMeal(meal: Meal, onOpen: () -> Unit) {
                 style = MaterialTheme.typography.titleMedium,
             )
         }
+    }
+}
+
+@Composable
+private fun OwnMealsCard(day: DayLog, onMeal: (String) -> Unit) {
+    val texts = LocalTexts.current
+    Section(texts.ownMeals) {
+        day.ownMeals.forEach { (id, log) ->
+            Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("${log.mealName} - ${texts.time(log.time)}", style = MaterialTheme.typography.titleMedium)
+                    Text(texts.foods(log))
+                }
+                TextButton({ onMeal(id) }) { Text(texts.edit) }
+            }
+        }
+        OutlinedButton({ onMeal(ownMealId(newId())) }) { Text(texts.addMeal) }
     }
 }
 
