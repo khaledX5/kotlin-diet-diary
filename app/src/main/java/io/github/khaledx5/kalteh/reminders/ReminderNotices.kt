@@ -48,7 +48,7 @@ class ReminderNotices(private val context: Context) {
             .setContentTitle(alarm.title)
             .setContentText(alarm.text)
             .setCategory(Notification.CATEGORY_REMINDER)
-            // A locked screen does not name the medicine.
+            // Hides the medicine on a locked phone that is set to hide private notifications.
             .setVisibility(Notification.VISIBILITY_PRIVATE)
             // Left alone, Android folds several into one and hides their buttons.
             .setGroup(alarm.tag)
