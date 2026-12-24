@@ -1,8 +1,10 @@
 package io.github.khaledx5.kalteh.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -13,9 +15,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import io.github.khaledx5.kalteh.domain.BodyTest
 import io.github.khaledx5.kalteh.domain.BodyValue
 import io.github.khaledx5.kalteh.domain.Diary
@@ -63,7 +67,7 @@ fun WeightAndNote(model: AppViewModel, diary: Diary, date: LocalDate, onBody: ()
     Section(texts.weightAndNotes) {
         if (diary.weightIsDue(date)) Text(texts.weightDue, color = MaterialTheme.colorScheme.tertiary)
         key(date) {
-            WeightStepper(day.weight, last) { model.changeDay(date) { d -> d.copy(weight = it) } }
+            DayWeight(day.weight, last) { model.changeDay(date) { d -> d.copy(weight = it) } }
         }
         last?.let { Text(texts.weightBefore(it, day.weight), color = MaterialTheme.colorScheme.onSurfaceVariant) }
         if (day.body.isNotEmpty()) Text(texts.bodyLine(day.body))
@@ -80,9 +84,49 @@ fun WeightAndNote(model: AppViewModel, diary: Diary, date: LocalDate, onBody: ()
     }
 }
 
+/** The weight counts for the day only once it is saved. After that it is shown, to be changed or removed. */
 @Composable
-private fun WeightStepper(weight: Double?, last: Double?, onWeight: (Double?) -> Unit) =
-    NumberStepper(LocalTexts.current.weightLabel, weight, last ?: FIRST_WEIGHT, WEIGHT_STEP, weightRange, onWeight)
+private fun DayWeight(saved: Double?, last: Double?, onWeight: (Double?) -> Unit) {
+    val texts = LocalTexts.current
+    var changing by rememberSaveable { mutableStateOf(false) }
+    if (saved != null && !changing) {
+        Text(texts.weight(saved), style = MaterialTheme.typography.headlineSmall)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton({ changing = true }) { Text(texts.changeWeight) }
+            TextButton({ onWeight(null) }) { Text(texts.removeWeight) }
+        }
+        return
+    }
+    var typed by rememberSaveable { mutableStateOf(saved) }
+    var valid by rememberSaveable { mutableStateOf(true) }
+    WeightStepper(typed, last, { valid = it }) { typed = it }
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Button(
+            {
+                onWeight(typed)
+                changing = false
+            },
+            enabled = valid && typed != null,
+        ) { Text(texts.saveWeight) }
+        if (changing) TextButton({ changing = false }) { Text(texts.cancel) }
+    }
+}
+
+@Composable
+private fun WeightStepper(
+    weight: Double?,
+    last: Double?,
+    onValid: (Boolean) -> Unit = {},
+    onWeight: (Double?) -> Unit,
+) = NumberStepper(
+    LocalTexts.current.weightLabel,
+    weight,
+    last ?: FIRST_WEIGHT,
+    WEIGHT_STEP,
+    weightRange,
+    onValid,
+    onWeight,
+)
 
 /** The numbers of one body test, typed or read from its photo, seen by the user before they are saved. */
 @Composable

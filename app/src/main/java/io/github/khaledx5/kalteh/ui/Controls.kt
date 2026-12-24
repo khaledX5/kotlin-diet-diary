@@ -101,7 +101,10 @@ fun TimeStepper(name: String, time: LocalTime, step: Int = QUARTER_HOUR, onTime:
     }
 }
 
-/** A measured number: typed, or moved by [step]. An empty one starts from [start]. */
+/**
+ * A measured number: typed, or moved by [step]. An empty one starts from [start]. What is typed outside [range] does
+ * not reach [onValue], only [onValid].
+ */
 @Composable
 fun NumberStepper(
     name: String,
@@ -109,12 +112,16 @@ fun NumberStepper(
     start: Double,
     step: Double,
     range: ClosedFloatingPointRange<Double>,
+    onValid: (Boolean) -> Unit = {},
     onValue: (Double?) -> Unit,
 ) {
     val texts = LocalTexts.current
     var typed by remember { mutableStateOf(value?.let(Texts::number).orEmpty()) }
     LaunchedEffect(value) { if (typedNumber(typed) != value) typed = value?.let(Texts::number).orEmpty() }
-    val move = { by: Int -> onValue(if (value == null) start else stepped(value, by * step, range)) }
+    val move = { by: Int ->
+        onValid(true)
+        onValue(if (value == null) start else stepped(value, by * step, range))
+    }
     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
         StepButton("−", texts.less(name), value == null || value > range.start) { move(-1) }
         OutlinedTextField(
@@ -122,6 +129,7 @@ fun NumberStepper(
             {
                 typed = it
                 val number = typedNumber(it)?.takeIf(range::contains)
+                onValid(number != null || it.isBlank())
                 if (number != null || it.isBlank()) onValue(number)
             },
             Modifier.weight(1f),
