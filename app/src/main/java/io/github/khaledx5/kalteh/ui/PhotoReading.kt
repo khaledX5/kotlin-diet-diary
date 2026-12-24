@@ -88,7 +88,7 @@ private fun decode(file: File): Bitmap? = try {
     null
 }
 
-private fun clipboardText(context: Context): String = context.getSystemService(ClipboardManager::class.java).primaryClip
+fun clipboardText(context: Context): String = context.getSystemService(ClipboardManager::class.java).primaryClip
     ?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)?.toString().orEmpty()
 
 private fun sendPhoto(context: Context, photo: File, prompt: String, title: String) {

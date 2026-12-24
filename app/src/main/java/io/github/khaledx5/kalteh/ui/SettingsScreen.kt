@@ -26,6 +26,7 @@ import io.github.khaledx5.kalteh.domain.Diary
 import io.github.khaledx5.kalteh.domain.Language
 import io.github.khaledx5.kalteh.domain.Meal
 import io.github.khaledx5.kalteh.domain.Rules
+import io.github.khaledx5.kalteh.domain.Settings
 import io.github.khaledx5.kalteh.domain.ThemeMode
 import io.github.khaledx5.kalteh.domain.Tracking
 import io.github.khaledx5.kalteh.domain.WeighEvery
@@ -39,7 +40,12 @@ private val marketRange = 0..5
 private val sugarRange = 0..10
 
 @Composable
-fun SettingsScreen(diary: Diary, onChange: ((Diary) -> Diary) -> Unit, onReminder: (String) -> Unit) {
+fun SettingsScreen(
+    diary: Diary,
+    onChange: ((Diary) -> Diary) -> Unit,
+    onReminder: (String) -> Unit,
+    account: @Composable () -> Unit,
+) {
     val texts = LocalTexts.current
     val settings = diary.settings
     var editing by remember { mutableStateOf<Meal?>(null) }
@@ -48,23 +54,14 @@ fun SettingsScreen(diary: Diary, onChange: ((Diary) -> Diary) -> Unit, onReminde
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(texts.tabSettings, style = MaterialTheme.typography.headlineMedium)
+        account()
         Section(texts.trackingTitle) {
             Choices(Tracking.entries.map(texts::tracking), settings.tracking.ordinal) { i ->
                 onChange { it.copy(settings = it.settings.copy(tracking = Tracking.entries[i])) }
             }
         }
         RemindersSection(diary, onChange, onReminder)
-        Section(texts.look) {
-            Choices(ThemeMode.entries.map(texts::theme), settings.theme.ordinal) { i ->
-                onChange { it.copy(settings = it.settings.copy(theme = ThemeMode.entries[i])) }
-            }
-        }
-        Section(texts.languageTitle) {
-            // Each language is written in itself, so it can be found from the other one.
-            Choices(listOf("عربي", "English"), settings.language.ordinal) { i ->
-                onChange { it.copy(settings = it.settings.copy(language = Language.entries[i])) }
-            }
-        }
+        AppSections(settings) { edit -> onChange { it.copy(settings = edit(it.settings)) } }
         Section(texts.weighEveryTitle) {
             Choices(WeighEvery.entries.map(texts::weighEvery), settings.weighEvery.ordinal) { i ->
                 onChange { it.copy(settings = it.settings.copy(weighEvery = WeighEvery.entries[i])) }
@@ -93,6 +90,23 @@ fun SettingsScreen(diary: Diary, onChange: ((Diary) -> Diary) -> Unit, onReminde
     }
 }
 
+/** The settings that both sides of the app have. */
+@Composable
+fun AppSections(settings: Settings, onChange: ((Settings) -> Settings) -> Unit) {
+    val texts = LocalTexts.current
+    Section(texts.look) {
+        Choices(ThemeMode.entries.map(texts::theme), settings.theme.ordinal) { i ->
+            onChange { it.copy(theme = ThemeMode.entries[i]) }
+        }
+    }
+    Section(texts.languageTitle) {
+        // Each language is written in itself, so it can be found from the other one.
+        Choices(listOf("عربي", "English"), settings.language.ordinal) { i ->
+            onChange { it.copy(language = Language.entries[i]) }
+        }
+    }
+}
+
 @Composable
 private fun MealTimeRow(meal: Meal, onEdit: () -> Unit) {
     val texts = LocalTexts.current
@@ -107,7 +121,7 @@ private fun MealTimeRow(meal: Meal, onEdit: () -> Unit) {
 }
 
 @Composable
-private fun RulesSection(rules: Rules, onRules: (Rules) -> Unit) {
+fun RulesSection(rules: Rules, onRules: (Rules) -> Unit) {
     val texts = LocalTexts.current
     Section(texts.rules) {
         val gap = rules.minHoursBetweenMeals

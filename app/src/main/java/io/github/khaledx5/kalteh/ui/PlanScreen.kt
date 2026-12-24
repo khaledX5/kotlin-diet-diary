@@ -29,10 +29,12 @@ import androidx.compose.ui.unit.dp
 import io.github.khaledx5.kalteh.domain.Diary
 import io.github.khaledx5.kalteh.domain.Food
 import io.github.khaledx5.kalteh.domain.Plan
+import io.github.khaledx5.kalteh.domain.SentPlan
 import io.github.khaledx5.kalteh.domain.newPlanPrompt
 import io.github.khaledx5.kalteh.domain.parseNewPlan
 import io.github.khaledx5.kalteh.domain.parsePlan
 import io.github.khaledx5.kalteh.domain.planChanges
+import io.github.khaledx5.kalteh.domain.planFileText
 import io.github.khaledx5.kalteh.domain.replaced
 import io.github.khaledx5.kalteh.domain.ruleLines
 import io.github.khaledx5.kalteh.domain.sampleDay
@@ -44,13 +46,16 @@ private const val FROM_PHOTO = 0
 private const val FROM_FILE = 1
 private const val WRITTEN = 2
 
+const val PLAN_FILE = "diet-plan.json"
+const val JSON_MIME = "application/json"
+
 /** Where a food sits in the plan. */
-private data class FoodPlace(val meal: Int, val variant: Int, val slot: Int, val food: Int)
+data class FoodPlace(val meal: Int, val variant: Int, val slot: Int, val food: Int)
 
 /** A plan that waits for the user's yes: a whole other one, or [isChange] of the one in use. */
-private data class Offer(val plan: Plan, val isChange: Boolean)
+data class Offer(val plan: Plan, val isChange: Boolean)
 
-private fun Plan.withFood(at: FoodPlace, food: Food) = copy(
+fun Plan.withFood(at: FoodPlace, food: Food) = copy(
     meals = meals.replaced(at.meal) { meal ->
         meal.copy(
             variants = meal.variants.replaced(at.variant) { variant ->
@@ -80,7 +85,8 @@ fun PlanScreen(
         model.tell(texts.planUpdated)
     }
     offer?.takeIf { !it.isChange }?.let {
-        PlanPreview(it.plan, replaces = diary.plan.meals.isNotEmpty(), { offer = null }) { use(it.plan) }
+        val replaces = texts.replacesPlan.takeIf { diary.plan.meals.isNotEmpty() }
+        PlanPreview(it.plan, texts.checkPlanHint, replaces, { offer = null }) { use(it.plan) }
         return
     }
     Column(
@@ -108,6 +114,9 @@ private fun FoodPlan(
     var editing by remember { mutableStateOf<Pair<FoodPlace, Food>?>(null) }
     Text(texts.doctorsPlan, style = MaterialTheme.typography.headlineMedium)
     AddPlanSection(model, diary, { onPlanMeal(newId()) }, onOffer)
+    diary.doctor?.name?.takeIf { it.isNotBlank() }?.let {
+        Text(texts.doctor.from(it), color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
     diary.previousPlan?.let { old ->
         Section(null) {
             Text(texts.lastChange(diary.planDate))
@@ -139,15 +148,18 @@ private fun AddPlanSection(model: AppViewModel, diary: Diary, onWrite: () -> Uni
         if (!hasPlan) Text(texts.noPlanHint)
         Choices(texts.planWays, way) { way = if (it == way) NO_WAY else it }
         when (way) {
-            FROM_PHOTO -> PlanFromPhoto(model, diary, onOffer)
+            FROM_PHOTO -> PlanFromPhoto(model, diary.plan, onOffer)
 
             FROM_FILE -> {
                 val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-                    uri?.let { model.readPlan(it) { plan -> onOffer(Offer(plan, isChange = false)) } }
+                    uri?.let { model.readFile(it) }
                 }
+                val context = LocalContext.current
+                Text(texts.doctor.linkHint)
+                Button({ model.readLink(clipboardText(context)) }) { Text(texts.doctor.pasteLink) }
                 Text(texts.fileHint)
                 // Chat apps save the file under all kinds of types, so none is left out here.
-                Button({ pick.launch(arrayOf("*/*")) }) { Text(texts.pickFile) }
+                FilledTonalButton({ pick.launch(arrayOf("*/*")) }) { Text(texts.pickFile) }
             }
 
             WRITTEN -> {
@@ -159,17 +171,17 @@ private fun AddPlanSection(model: AppViewModel, diary: Diary, onWrite: () -> Uni
 }
 
 @Composable
-private fun PlanFromPhoto(model: AppViewModel, diary: Diary, onOffer: (Offer) -> Unit) {
+fun PlanFromPhoto(model: AppViewModel, current: Plan, onOffer: (Offer) -> Unit) {
     val texts = LocalTexts.current
-    val hasPlan = diary.plan.meals.isNotEmpty()
+    val hasPlan = current.meals.isNotEmpty()
     var changing by rememberSaveable { mutableStateOf(false) }
     if (hasPlan) Choices(texts.photoOf, if (changing) 1 else 0) { changing = it == 1 }
     val isChange = hasPlan && changing
-    val prompt = if (isChange) updatePrompt(diary.plan) else newPlanPrompt()
+    val prompt = if (isChange) updatePrompt(current) else newPlanPrompt()
     PhotoReading(model, PhotoKind.PLAN, prompt, texts.stepPhoto, texts.pasteAnswer) { answer ->
         (if (isChange) parsePlan(answer, texts) else parseNewPlan(answer, texts)).fold(
             {
-                if (planChanges(diary.plan, it, texts).isEmpty()) {
+                if (planChanges(current, it, texts).isEmpty()) {
                     model.tell(texts.noChanges)
                 } else {
                     onOffer(Offer(it, isChange))
@@ -187,7 +199,9 @@ private fun SharePlanSection(model: AppViewModel) {
     Section(null) {
         Text(texts.sharePlanHint)
         FilledTonalButton({
-            model.writePlan { shareFiles(context, listOf(it), "application/json", texts.sharePlan) }
+            model.writeFile(PLAN_FILE, { planFileText(SentPlan(model.diary.value.plan)) }) {
+                shareFiles(context, listOf(it), JSON_MIME, texts.sharePlan)
+            }
         }) { Text(texts.sharePlan) }
     }
 }
@@ -200,7 +214,7 @@ fun PlanNotes(notes: List<String>) {
 
 /** Without [onMeal] and [onFood] it is only for reading. */
 @Composable
-private fun PlanList(plan: Plan, onMeal: ((String) -> Unit)?, onFood: ((FoodPlace, Food) -> Unit)?) {
+fun PlanList(plan: Plan, onMeal: ((String) -> Unit)?, onFood: ((FoodPlace, Food) -> Unit)?) {
     val texts = LocalTexts.current
     plan.meals.forEachIndexed { m, meal ->
         Section("${texts.plan(meal.name)}: ${texts.mealTime(meal)}") {
@@ -220,13 +234,13 @@ private fun PlanList(plan: Plan, onMeal: ((String) -> Unit)?, onFood: ((FoodPlac
 
 /** The whole plan as it will look, before it takes the place of another. */
 @Composable
-private fun PlanPreview(plan: Plan, replaces: Boolean, onClose: () -> Unit, onUse: () -> Unit) {
+fun PlanPreview(plan: Plan, hint: String, replaces: String?, onClose: () -> Unit, onUse: () -> Unit) {
     val texts = LocalTexts.current
     val sample = remember(plan) { sampleDay(plan) }
     BackHandler(onBack = onClose)
     FormScreen(texts.checkPlan, onClose, canSave = true, onUse) {
-        Text(texts.checkPlanHint)
-        if (replaces) Text(texts.replacesPlan, color = MaterialTheme.colorScheme.tertiary)
+        Text(hint)
+        replaces?.let { Text(it, color = MaterialTheme.colorScheme.tertiary) }
         DayPlate(plan.meals, sample, onMeal = null)
         PlanNotes(plan.notes)
         PlanList(plan, onMeal = null, onFood = null)

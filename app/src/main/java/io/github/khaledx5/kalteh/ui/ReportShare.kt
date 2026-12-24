@@ -79,5 +79,12 @@ fun shareFiles(context: Context, files: List<File>, mime: String, title: String)
     context.startActivity(Intent.createChooser(send, title))
 }
 
+/** Any chat or mail app can take it; [subject] is for mail. */
+fun shareText(context: Context, subject: String, text: String) {
+    val send = Intent(Intent.ACTION_SEND).setType("text/plain")
+        .putExtra(Intent.EXTRA_SUBJECT, subject).putExtra(Intent.EXTRA_TEXT, text)
+    context.startActivity(Intent.createChooser(send, subject))
+}
+
 fun copyText(context: Context, title: String, text: String) =
     context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(title, text))

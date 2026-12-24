@@ -28,7 +28,7 @@ class Texts(val language: Language) {
     private val clockFormat = DateTimeFormatter.ofPattern("h:mm a", locale)
     private val shortClockFormat = DateTimeFormatter.ofPattern("h:mm", locale)
 
-    private fun t(arabic: String, english: String) = if (isArabic) arabic else english
+    internal fun t(arabic: String, english: String) = if (isArabic) arabic else english
 
     // Shared
     val comma = t("، ", ", ")
@@ -497,10 +497,10 @@ class Texts(val language: Language) {
     val changePlan = t("غيّر الخطة", "Change the plan")
     val noPlanYet = t("لسه مفيش خطة أكل", "No food plan yet")
     val noPlanHint = t(
-        "صوّر ورقة الدكتور، أو افتح ملف خطة اتبعتلك، أو اكتبها بنفسك.",
-        "Take a photo of the doctor's sheet, open a plan file you were sent, or write it yourself.",
+        "صوّر ورقة الدكتور، أو افتح لينك أو ملف خطة اتبعتلك، أو اكتبها بنفسك.",
+        "Take a photo of the doctor's sheet, open a plan link or file you were sent, or write it yourself.",
     )
-    val planWays = listOf(t("من صورة", "From a photo"), t("من ملف", "From a file"), t("أكتبها", "Write it"))
+    val planWays = listOf(t("من صورة", "From a photo"), t("لينك أو ملف", "Link or file"), t("أكتبها", "Write it"))
     val photoOf = listOf(t("خطة جديدة", "A new plan"), t("تعديل على خطتي", "Changes to my plan"))
     val fileHint = t(
         "اختار ملف الخطة اللي وصلك من التطبيق ده. هتراجعها قبل ما تتحفظ.",
@@ -510,8 +510,8 @@ class Texts(val language: Language) {
     val writeHint = t("ضيف وجبة، وجواها الأصناف والكميات.", "Add a meal, then its foods and amounts.")
     val sharePlan = t("ابعت الخطة كملف", "Send the plan as a file")
     val sharePlanHint = t(
-        "اللي يوصله الملف يفتحه من التطبيق، من \"من ملف\". الملف فيه الخطة بس، من غير تسجيلاتك.",
-        "Whoever gets it opens it in this app with \"From a file\". It holds the plan only, none of your logs.",
+        "اللي يوصله الملف يفتحه من التطبيق، من \"لينك أو ملف\". الملف فيه الخطة بس، من غير تسجيلاتك.",
+        "Whoever gets it opens it in this app with \"Link or file\". It holds the plan only, none of your logs.",
     )
     val shareFailed = t("ملف الخطة ما اتعملش. جرّب تاني.", "The plan file could not be made. Try again.")
     val checkPlan = t("راجع الخطة", "Check the plan")
@@ -648,6 +648,21 @@ class Texts(val language: Language) {
         "This plan is from a newer version. Update the app and open it again.",
     )
     val badRules = t("قواعد المياه أو المواعيد مش منطقية.", "The water or time rules do not make sense.")
+
+    val noLink =
+        t(
+            "مفيش لينك خطة في الكلام المنسوخ. انسخ الرسالة كلها وجرّب تاني.",
+            "There is no plan link in the copied text. Copy the whole message and try again.",
+        )
+    val cutLink =
+        t(
+            "اللينك ناقص. انسخه كله، أو اطلب الخطة كملف.",
+            "The link is cut. Copy all of it, or ask for the plan as a file.",
+        )
+
+    /** The words of the doctor's side. */
+    val doctor = DoctorTexts(this)
+    val account = AccountTexts(this)
 
     companion object {
         private val all = Language.entries.associateWith(::Texts)

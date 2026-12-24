@@ -36,11 +36,15 @@ import io.github.khaledx5.kalteh.domain.Hours
 import io.github.khaledx5.kalteh.domain.Report
 import io.github.khaledx5.kalteh.domain.ReportDay
 import io.github.khaledx5.kalteh.domain.ReportEntry
+import io.github.khaledx5.kalteh.domain.readSharedDays
 import io.github.khaledx5.kalteh.domain.report
+import io.github.khaledx5.kalteh.domain.sharedDays
+import io.github.khaledx5.kalteh.domain.sharedDaysText
 import io.github.khaledx5.kalteh.domain.text
 import java.io.IOException
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.ZoneOffset
 import kotlinx.coroutines.Dispatchers
@@ -49,11 +53,12 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 private const val CHOSEN_DAYS = 3
+private const val DAYS_FILE = "diet-days.json"
 private const val COPIED_SHOWS_MS = 2000L
 private val defaultHours = Hours(LocalTime.of(12, 0), LocalTime.of(23, 0))
 
 @Composable
-fun ReportScreen(diary: Diary, date: LocalDate, today: LocalDate, onDate: (LocalDate) -> Unit, tell: (String) -> Unit) {
+fun ReportScreen(diary: Diary, date: LocalDate, today: LocalDate, onDate: (LocalDate) -> Unit, model: AppViewModel) {
     val texts = LocalTexts.current
     var kind by rememberSaveable { mutableStateOf(0) }
     var from by rememberSaveable { mutableStateOf(today.minusDays(6)) }
@@ -90,14 +95,39 @@ fun ReportScreen(diary: Diary, date: LocalDate, today: LocalDate, onDate: (Local
                 }
             }
             if (report.summary.isNotEmpty()) Section(report.title) { report.summary.forEach { Text(it) } }
+            if (first != last && !someHours) SendDaysSection(model, diary, first, last, today)
             report.days.forEach { DayCard(it) }
         }
-        ShareBar(report, tell)
+        ShareBar(report, model::tell)
+    }
+}
+
+/** The same days as data, for a doctor who uses the app too. */
+@Composable
+private fun SendDaysSection(model: AppViewModel, diary: Diary, first: LocalDate, last: LocalDate, today: LocalDate) {
+    val texts = LocalTexts.current
+    val context = LocalContext.current
+    Section(null) {
+        FilledTonalButton({
+            val shared = diary.sharedDays(first, last, today, LocalDateTime.now())
+            val text = shared?.let(::sharedDaysText).orEmpty()
+            if (shared == null) {
+                model.tell(texts.nothingLogged)
+            } else if (readSharedDays(text, texts, today).isFailure) {
+                // The doctor's phone runs the same check and would refuse it.
+                model.tell(texts.doctor.tooManyDays)
+            } else {
+                model.writeFile(DAYS_FILE, { text }) {
+                    shareFiles(context, listOf(it), JSON_MIME, texts.doctor.sendDays)
+                }
+            }
+        }) { Text(texts.doctor.sendDays) }
+        Text(texts.doctor.sendDaysHint, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
 @Composable
-private fun DayCard(day: ReportDay) = Section(day.title) {
+fun DayCard(day: ReportDay) = Section(day.title) {
     day.entries.forEach { EntryText(it) }
     day.totals.forEach { Text(it, color = MaterialTheme.colorScheme.secondary) }
     day.note?.let { Text(it) }
@@ -159,22 +189,31 @@ fun TimeButton(label: String, time: LocalTime, modifier: Modifier, onPick: (Loca
     }
 }
 
+private const val LAST_YEAR = 2100
+
 private val LocalDate.utcMillis get() = atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun DateButton(label: String, date: LocalDate, today: LocalDate, modifier: Modifier, onPick: (LocalDate) -> Unit) {
+fun DateButton(
+    label: String,
+    date: LocalDate,
+    last: LocalDate?,
+    modifier: Modifier,
+    written: String = LocalTexts.current.day(date),
+    onPick: (LocalDate) -> Unit,
+) {
     val texts = LocalTexts.current
     var open by remember { mutableStateOf(false) }
-    OutlinedButton({ open = true }, modifier) { Text("$label ${texts.day(date)}") }
+    OutlinedButton({ open = true }, modifier) { Text("$label $written") }
     if (!open) return
     val state = remember {
-        val untilToday = object : SelectableDates {
-            override fun isSelectableDate(utcTimeMillis: Long) = utcTimeMillis <= today.utcMillis
+        val untilLast = object : SelectableDates {
+            override fun isSelectableDate(utcTimeMillis: Long) = last == null || utcTimeMillis <= last.utcMillis
 
-            override fun isSelectableYear(year: Int) = year <= today.year
+            override fun isSelectableYear(year: Int) = year <= (last?.year ?: LAST_YEAR)
         }
-        DatePickerState(texts.locale, date.utcMillis, selectableDates = untilToday)
+        DatePickerState(texts.locale, date.utcMillis, selectableDates = untilLast)
     }
     DatePickerDialog(
         onDismissRequest = { open = false },

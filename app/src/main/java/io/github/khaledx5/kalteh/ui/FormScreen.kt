@@ -15,6 +15,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -36,6 +37,8 @@ fun FormScreen(
     onSave: () -> Unit,
     deleteText: String? = null,
     onDelete: () -> Unit = {},
+    saveText: String = LocalTexts.current.save,
+    cancelText: String? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val texts = LocalTexts.current
@@ -46,13 +49,16 @@ fun FormScreen(
         ) {
             Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
                 Text(title, Modifier.weight(1f), style = MaterialTheme.typography.headlineMedium)
-                TextButton(onBack) { Text(texts.back) }
+                if (cancelText == null) TextButton(onBack) { Text(texts.back) }
             }
             content()
             deleteText?.let { TextButton(onDelete) { Text(it, color = MaterialTheme.colorScheme.tertiary) } }
         }
         Surface(color = MaterialTheme.colorScheme.surfaceContainer, shadowElevation = 8.dp) {
-            Button(onSave, Modifier.fillMaxWidth().padding(16.dp, 10.dp), enabled = canSave) { Text(texts.save) }
+            Row(Modifier.fillMaxWidth().padding(16.dp, 10.dp), Arrangement.spacedBy(8.dp)) {
+                cancelText?.let { OutlinedButton(onBack, Modifier.weight(1f)) { Text(it) } }
+                Button(onSave, Modifier.weight(1f), enabled = canSave) { Text(saveText) }
+            }
         }
     }
 }

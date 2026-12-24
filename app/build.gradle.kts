@@ -11,8 +11,8 @@ android {
         applicationId = "io.github.khaledx5.kalteh"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = 10
-        versionName = "1.8.0"
+        versionCode = 12
+        versionName = "1.10.0"
     }
     buildTypes {
         release {
@@ -33,5 +33,6 @@ dependencies {
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.material3)
+    implementation(libs.play.services.auth)
     testImplementation(libs.junit)
 }

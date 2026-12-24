@@ -53,6 +53,10 @@ data class DayLog(
     val body: Map<BodyValue, Double> = emptyMap(),
 )
 
+/** The doctor of the plan in use, and how that doctor knows this user. */
+@Serializable
+data class DoctorRef(val name: String, val client: String, val clientId: String)
+
 /**
  * Files of version 1.7.1 and before leave the plan out while it is the built-in one, so that has to stay the default
  * here. It is always written since then.
@@ -70,6 +74,8 @@ data class Diary(
     val reminders: List<Reminder> = defaultReminders,
     /** The user's own calories for one of a food, by [Eaten.key]. */
     val calories: Map<String, Int> = emptyMap(),
+    /** Who sent the plan in use. */
+    val doctor: DoctorRef? = null,
     val schema: Int = 0,
 ) {
     fun day(date: LocalDate) = days[date.toString()] ?: DayLog()
@@ -87,7 +93,7 @@ data class Diary(
 }
 
 /** What a new user starts with: the built-in plan is one person's own sheet. */
-fun newDiary() = Diary(plan = emptyPlan, reminders = emptyList()).migrated()
+fun newDiary() = Diary(plan = emptyPlan, settings = Settings(role = null), reminders = emptyList()).migrated()
 
 /** The newest weight up to [date], where the next one starts from. */
 fun Diary.lastWeight(date: LocalDate): Double? = days.filter { (day, log) ->

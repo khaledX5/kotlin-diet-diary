@@ -1,29 +1,18 @@
 package io.github.khaledx5.kalteh.data
 
-import android.util.AtomicFile
 import io.github.khaledx5.kalteh.domain.Diary
 import io.github.khaledx5.kalteh.domain.migrated
 import io.github.khaledx5.kalteh.domain.newDiary
 import java.io.File
 import java.io.IOException
-import kotlinx.serialization.json.Json
 
-/** The whole diary in one private JSON file. AtomicFile keeps the old copy if a write is cut short. */
-class DiaryStore(private val file: File, private val updated: Boolean = false) {
-    private val json = Json { ignoreUnknownKeys = true }
-    private val atomic = AtomicFile(file)
+/** The whole diary in one file. */
+class DiaryStore(file: File, private val updated: Boolean = false) {
+    private val json = JsonFile(file, Diary.serializer())
 
-    data class Loaded(val diary: Diary, val damaged: Boolean)
-
-    fun load(): Loaded {
-        if (!file.exists() && !File(file.path + ".bak").exists()) return Loaded(firstDiary(), false)
-        return try {
-            Loaded(json.decodeFromString(Diary.serializer(), atomic.readFully().decodeToString()).migrated(), false)
-        } catch (_: IllegalArgumentException) {
-            // Never write over a file that cannot be read: keep it aside first.
-            file.copyTo(File(file.path + ".damaged-" + System.currentTimeMillis()))
-            Loaded(newDiary(), true)
-        }
+    fun load(): Loaded<Diary> {
+        if (!json.exists) return Loaded(firstDiary())
+        return json.load(::newDiary).let { it.copy(value = it.value.migrated()) }
     }
 
     /**
@@ -40,16 +29,6 @@ class DiaryStore(private val file: File, private val updated: Boolean = false) {
         return diary
     }
 
-    @Synchronized
     @Throws(IOException::class)
-    fun save(diary: Diary) {
-        val out = atomic.startWrite()
-        try {
-            out.write(json.encodeToString(Diary.serializer(), diary).encodeToByteArray())
-            atomic.finishWrite(out)
-        } catch (e: IOException) {
-            atomic.failWrite(out)
-            throw e
-        }
-    }
+    fun save(diary: Diary) = json.save(diary)
 }

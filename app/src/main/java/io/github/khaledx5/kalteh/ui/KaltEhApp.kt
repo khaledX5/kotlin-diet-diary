@@ -25,6 +25,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -32,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.khaledx5.kalteh.R
+import io.github.khaledx5.kalteh.domain.Role
 import io.github.khaledx5.kalteh.domain.Texts
 import io.github.khaledx5.kalteh.domain.diaryDate
 import io.github.khaledx5.kalteh.domain.isOwnMeal
@@ -52,14 +54,56 @@ private val tabs =
 @Composable
 fun KaltEhApp(model: AppViewModel) {
     var loading by rememberSaveable { mutableStateOf(true) }
-    Crossfade(loading, label = "loading") { if (it) LoadingScreen { loading = false } else MainScreens(model) }
+    Crossfade(loading, label = "loading") { if (it) LoadingScreen { loading = false } else Sides(model) }
 }
+
+/** The doctor and the one who follows a plan see two different apps. A new user signs in or not, then picks one. */
+@Composable
+private fun Sides(model: AppViewModel) {
+    val diary by model.diary.collectAsStateWithLifecycle()
+    val incoming by model.incoming.collectAsStateWithLifecycle()
+    val account by model.account.collectAsStateWithLifecycle()
+    GoogleScreen(model)
+    TwoCopiesDialog(model)
+    when {
+        diary.settings.role == Role.DOCTOR -> DoctorApp(model)
+
+        // Whoever opens a plan that was sent follows it, so there is nothing to ask.
+        diary.settings.role == null && incoming == null ->
+            if (account.chosen) RoleScreen(model) else SignInScreen(model)
+
+        else -> MainScreens(model)
+    }
+}
+
+/** Shows each message of the app once, above whatever screen is open. */
+@Composable
+fun rememberMessages(model: AppViewModel): SnackbarHostState {
+    val message by model.message.collectAsStateWithLifecycle()
+    val snack = remember { SnackbarHostState() }
+    LaunchedEffect(message) {
+        message?.let {
+            snack.showSnackbar(it)
+            model.tell(null)
+        }
+    }
+    return snack
+}
+
+@Composable
+fun TabBar(tabs: List<Pair<Int, String>>, shown: Int, onTab: (Int) -> Unit) =
+    NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
+        tabs.forEachIndexed { i, (icon, label) ->
+            NavigationBarItem(shown == i, { onTab(i) }, { Icon(painterResource(icon), null) }, label = { Text(label) })
+        }
+    }
 
 @Composable
 private fun MainScreens(model: AppViewModel) {
     val texts = LocalTexts.current
     val diary by model.diary.collectAsStateWithLifecycle()
-    val message by model.message.collectAsStateWithLifecycle()
+    val incoming by model.incoming.collectAsStateWithLifecycle()
+    val arrived = incoming as? Incoming.NewPlan
     var today by remember { mutableStateOf(diaryDate(LocalDateTime.now())) }
     var dateText by rememberSaveable { mutableStateOf(today.toString()) }
     var tab by rememberSaveable { mutableStateOf(0) }
@@ -69,8 +113,9 @@ private fun MainScreens(model: AppViewModel) {
     var reminderId by rememberSaveable { mutableStateOf<String?>(null) }
     var bodyOpen by rememberSaveable { mutableStateOf(false) }
     val date = LocalDate.parse(dateText)
-    val snack = remember { SnackbarHostState() }
+    val snack = rememberMessages(model)
     val todayScroll = rememberScrollState()
+    val pages = rememberSaveableStateHolder()
 
     // The app can stay open for days: follow the new day unless an older one was picked on purpose.
     LifecycleResumeEffect(Unit) {
@@ -80,12 +125,6 @@ private fun MainScreens(model: AppViewModel) {
             today = now
         }
         onPauseOrDispose { }
-    }
-    LaunchedEffect(message) {
-        message?.let {
-            snack.showSnackbar(it)
-            model.tell(null)
-        }
     }
     val close = {
         mealId = null
@@ -100,57 +139,61 @@ private fun MainScreens(model: AppViewModel) {
     val planMeal = planMealId
     val medicine = medicineId
     val reminder = reminderId
-    val pageOpen =
+    val pageOpen = arrived != null ||
         meal != null || ownMeal != null || planMeal != null || medicine != null || reminder != null || bodyOpen
     BackHandler(pageOpen || tab != 0) { if (pageOpen) close() else tab = 0 }
     Scaffold(
         snackbarHost = { SnackbarHost(snack) },
         bottomBar = {
             if (!pageOpen) {
-                NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
-                    tabs.forEachIndexed { i, (icon, label) ->
-                        NavigationBarItem(tab == i, {
-                            tab = i
-                        }, { Icon(painterResource(icon), null) }, label = { Text(label(texts)) })
-                    }
-                }
+                TabBar(tabs.map { (icon, label) -> icon to label(texts) }, tab) { tab = it }
             }
         },
     ) { padding ->
         Box(Modifier.padding(padding)) {
-            when {
-                meal != null -> MealScreen(model, diary, date, meal, close)
+            if (arrived != null) {
+                IncomingPlanScreen(diary.plan, arrived.sent, model::dropIncoming) {
+                    model.useIncoming(arrived.sent, today)
+                    close()
+                }
+                return@Box
+            }
+            // What is being typed on the open page is kept while a plan that arrived is looked at.
+            pages.SaveableStateProvider("pages") {
+                when {
+                    meal != null -> MealScreen(model, diary, date, meal, close)
 
-                ownMeal != null -> OwnMealScreen(model, diary, date, ownMeal, close)
+                    ownMeal != null -> OwnMealScreen(model, diary, date, ownMeal, close)
 
-                planMeal != null -> PlanMealScreen(model, diary, planMeal, today, close)
+                    planMeal != null -> PlanMealScreen(diary.plan, planMeal, { model.editPlan(today, it) }, close)
 
-                medicine != null -> MedicineScreen(model, diary, medicine, date, close)
+                    medicine != null -> MedicineScreen(model, diary, medicine, date, close)
 
-                reminder != null -> ReminderScreen(model, diary, reminder, close)
+                    reminder != null -> ReminderScreen(model, diary, reminder, close)
 
-                bodyOpen -> BodyScreen(model, diary, date, today, close)
+                    bodyOpen -> BodyScreen(model, diary, date, today, close)
 
-                tab == 0 -> TodayScreen(
-                    model,
-                    diary,
-                    date,
-                    today,
-                    { dateText = it.toString() },
-                    { mealId = it },
-                    { medicineId = it },
-                    { bodyOpen = true },
-                    { tab = PLAN_TAB },
-                    todayScroll,
-                )
+                    tab == 0 -> TodayScreen(
+                        model,
+                        diary,
+                        date,
+                        today,
+                        { dateText = it.toString() },
+                        { mealId = it },
+                        { medicineId = it },
+                        { bodyOpen = true },
+                        { tab = PLAN_TAB },
+                        todayScroll,
+                    )
 
-                tab == 1 -> ReportScreen(diary, date, today, { dateText = it.toString() }, model::tell)
+                    tab == 1 -> ReportScreen(diary, date, today, { dateText = it.toString() }, model)
 
-                tab == 2 -> AnalysisScreen(diary, today, model::change) { bodyOpen = true }
+                    tab == 2 -> AnalysisScreen(diary, today, model::change) { bodyOpen = true }
 
-                tab == PLAN_TAB -> PlanScreen(model, diary, today, { medicineId = it }) { planMealId = it }
+                    tab == PLAN_TAB -> PlanScreen(model, diary, today, { medicineId = it }) { planMealId = it }
 
-                else -> SettingsScreen(diary, model::change) { reminderId = it }
+                    else -> SettingsScreen(diary, model::change, { reminderId = it }) { AccountSection(model) }
+                }
             }
         }
     }

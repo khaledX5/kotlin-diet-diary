@@ -107,7 +107,7 @@ fun AnalysisScreen(diary: Diary, today: LocalDate, onChange: ((Diary) -> Diary) 
 }
 
 @Composable
-private fun PeriodBar(title: String, canGoOn: Boolean, onMove: (Long) -> Unit) {
+fun PeriodBar(title: String, canGoOn: Boolean, onMove: (Long) -> Unit) {
     val texts = LocalTexts.current
     Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
         TextButton({ onMove(-1) }) { Text(texts.dayBefore) }
@@ -200,7 +200,7 @@ private fun BurnedSection(
 }
 
 @Composable
-private fun FoodCaloriesSection(diary: Diary, result: Analysis, onChange: ((Diary) -> Diary) -> Unit) {
+fun FoodCaloriesSection(diary: Diary, result: Analysis, onChange: ((Diary) -> Diary) -> Unit) {
     val texts = LocalTexts.current
     var all by rememberSaveable { mutableStateOf(false) }
     // Kept as it was on opening, so a food does not leave the list while its number is being typed.

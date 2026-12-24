@@ -53,6 +53,18 @@ fun Diary.withPlan(plan: Plan, today: LocalDate): Diary {
 fun Diary.withNewPlan(plan: Plan, today: LocalDate) =
     withPlan(plan, today).copy(previousPlan = this.plan.takeIf { it.meals.isNotEmpty() } ?: previousPlan)
 
+/** A plan from outside. One that names its sender also says whom the days go back to. */
+fun Diary.withSentPlan(sent: SentPlan, today: LocalDate): Diary {
+    val from = DoctorRef(sent.doctor, sent.client, sent.clientId).takeIf { sent.clientId.isNotEmpty() }
+    // The same link again must not push out the plan before it.
+    val followed = if (sent.plan == plan) this else withNewPlan(sent.plan, today)
+    val tracking = if (settings.tracking.food) settings.tracking else Tracking.BOTH
+    return followed.copy(
+        doctor = from ?: doctor,
+        settings = settings.copy(role = Role.FOLLOWER, tracking = tracking),
+    )
+}
+
 /** Logged meals that the plan no longer has, so they can still be seen and deleted. */
 fun Diary.mealsOutsidePlan(day: DayLog): Map<String, MealLog> {
     val planned = plan.meals.map { it.id }

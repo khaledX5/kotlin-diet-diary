@@ -2,6 +2,7 @@ package io.github.khaledx5.kalteh.ui
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -23,21 +24,22 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import io.github.khaledx5.kalteh.domain.Diary
 import io.github.khaledx5.kalteh.domain.Food
 import io.github.khaledx5.kalteh.domain.Meal
+import io.github.khaledx5.kalteh.domain.Plan
 import io.github.khaledx5.kalteh.domain.Slot
 import io.github.khaledx5.kalteh.domain.Variant
 import io.github.khaledx5.kalteh.domain.replaced
+import io.github.khaledx5.kalteh.domain.typedFoods
 import io.github.khaledx5.kalteh.domain.withMeal
 import io.github.khaledx5.kalteh.domain.withoutMeal
-import java.time.LocalDate
 import java.time.LocalTime
 import kotlinx.serialization.json.Json
 
 private const val NEW_START = "09:00"
 private const val NEW_END = "09:30"
 private const val NEW_AMOUNT = "1"
+private const val MANY_FOODS_LINES = 5
 private val needRange = 1..20
 
 /** A meal takes long to type, so turning the phone must not lose it. */
@@ -76,9 +78,9 @@ private fun Meal.trimmed() = copy(
 
 /** One meal of the plan, written or changed by hand. Nothing is kept before it is saved. */
 @Composable
-fun PlanMealScreen(model: AppViewModel, diary: Diary, id: String, today: LocalDate, onDone: () -> Unit) {
+fun PlanMealScreen(plan: Plan, id: String, onPlan: ((Plan) -> Plan) -> Unit, onDone: () -> Unit) {
     val texts = LocalTexts.current
-    val saved = diary.plan.meals.find { it.id == id }
+    val saved = plan.meals.find { it.id == id }
     var meal by rememberSaveable(stateSaver = mealSaver) {
         mutableStateOf(
             saved ?: Meal(id, "", NEW_START, NEW_END, listOf(newVariant(texts.variantNumber(1)))),
@@ -99,7 +101,7 @@ fun PlanMealScreen(model: AppViewModel, diary: Diary, id: String, today: LocalDa
         onDone,
         meal.isFinished,
         {
-            model.editPlan(today) { it.withMeal(meal.trimmed()) }
+            onPlan { it.withMeal(meal.trimmed()) }
             onDone()
         },
         texts.deletePlanMeal.takeIf { saved != null },
@@ -134,7 +136,7 @@ fun PlanMealScreen(model: AppViewModel, diary: Diary, id: String, today: LocalDa
     }
     if (deleting) {
         DeleteMealDialog({ deleting = false }) {
-            model.editPlan(today) { it.withoutMeal(id) }
+            onPlan { it.withoutMeal(id) }
             onDone()
         }
     }
@@ -180,6 +182,13 @@ private fun VariantPicker(
 @Composable
 private fun SlotEditor(slot: Slot, onSlot: (Slot) -> Unit, onFood: (Food?) -> Unit, onDelete: () -> Unit) {
     val texts = LocalTexts.current
+    var typingMany by remember { mutableStateOf(false) }
+    if (typingMany) {
+        ManyFoodsDialog({ typingMany = false }) {
+            onSlot(slot.copy(options = slot.options + it))
+            typingMany = false
+        }
+    }
     Section(null) {
         OutlinedTextField(
             slot.name,
@@ -194,7 +203,28 @@ private fun SlotEditor(slot: Slot, onSlot: (Slot) -> Unit, onFood: (Food?) -> Un
             OutlinedButton({ onFood(null) }) { Text(texts.addFood) }
             TextButton(onDelete) { Text(texts.deleteSlot, color = MaterialTheme.colorScheme.tertiary) }
         }
+        TextButton({ typingMany = true }) { Text(texts.doctor.manyFoods) }
     }
+}
+
+@Composable
+private fun ManyFoodsDialog(onClose: () -> Unit, onFoods: (List<Food>) -> Unit) {
+    val texts = LocalTexts.current
+    var typed by rememberSaveable { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text(texts.doctor.manyFoods) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(texts.doctor.manyFoodsHint)
+                OutlinedTextField(typed, { typed = it }, Modifier.fillMaxWidth(), minLines = MANY_FOODS_LINES)
+            }
+        },
+        confirmButton = {
+            Button({ onFoods(typedFoods(typed, ::newId)) }, enabled = typed.isNotBlank()) { Text(texts.doctor.add) }
+        },
+        dismissButton = { TextButton(onClose) { Text(texts.cancel) } },
+    )
 }
 
 @Composable

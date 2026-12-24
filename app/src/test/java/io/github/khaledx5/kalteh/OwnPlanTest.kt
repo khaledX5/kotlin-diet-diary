@@ -8,6 +8,7 @@ import io.github.khaledx5.kalteh.domain.Meal
 import io.github.khaledx5.kalteh.domain.MealLog
 import io.github.khaledx5.kalteh.domain.Plan
 import io.github.khaledx5.kalteh.domain.Rules
+import io.github.khaledx5.kalteh.domain.SentPlan
 import io.github.khaledx5.kalteh.domain.Slot
 import io.github.khaledx5.kalteh.domain.Texts
 import io.github.khaledx5.kalteh.domain.Variant
@@ -51,8 +52,10 @@ class OwnPlanTest {
     private fun saved(diary: Diary) =
         json.decodeFromString(Diary.serializer(), json.encodeToString(Diary.serializer(), diary)).migrated()
 
-    private fun answer(vararg meals: Meal, rules: Rules = Rules()) =
-        planFileText(Plan(meals.toList(), rules)).substringAfter("\"plan\":").trim().removeSuffix("}")
+    private fun answer(vararg meals: Meal, rules: Rules = Rules()) = Json {
+        encodeDefaults = true
+        prettyPrint = true
+    }.encodeToString(Plan.serializer(), Plan(meals.toList(), rules))
 
     @Test
     fun `a diary saved without its plan still has the plan it was using`() {
@@ -113,12 +116,12 @@ class OwnPlanTest {
     @Test
     fun `a plan file comes back as it was sent`() {
         val plan = defaultPlan.copy(notes = listOf("امشي نص ساعة"), rules = Rules(waterLiters = 3.0))
-        assertEquals(plan, readPlanFile(planFileText(plan), texts).getOrThrow())
+        assertEquals(SentPlan(plan), readPlanFile(planFileText(SentPlan(plan)), texts).getOrThrow())
     }
 
     @Test
     fun `other files and newer plan files are refused with a reason`() {
-        val file = planFileText(defaultPlan)
+        val file = planFileText(SentPlan(defaultPlan))
         val newer = file.replaceFirst("\"version\": 1", "\"version\": 2")
         assertEquals(texts.newerPlanFile, readPlanFile(newer, texts).exceptionOrNull()?.message)
         listOf("", "hello", "[]", "{}", "{\"meals\":[]}", file.dropLast(20)).forEach {

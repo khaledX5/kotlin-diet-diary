@@ -39,7 +39,7 @@ class ReminderReceiver : BroadcastReceiver() {
                     Intent.ACTION_BOOT_COMPLETED ->
                         ring(context, LocalDateTime.now().minusMinutes(MISSED_WHILE_OFF_MINUTES))
 
-                    else -> app.alarms.book(app.diaries.diary.value, afterRinging = true)
+                    else -> app.alarms.book(app.diaries.state.value, afterRinging = true)
                 }
             } finally {
                 pending.finish()
@@ -49,7 +49,7 @@ class ReminderReceiver : BroadcastReceiver() {
 
     private fun ring(context: Context, from: LocalDateTime?) {
         val app = context.kaltEh
-        val diary = app.diaries.diary.value
+        val diary = app.diaries.state.value
         val notices = ReminderNotices(context)
         from?.let { diary.alarmsBetween(it, LocalDateTime.now()) }?.forEach { notices.show(it, diary.texts) }
         app.alarms.book(diary, afterRinging = true)

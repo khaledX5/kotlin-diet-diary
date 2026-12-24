@@ -22,6 +22,12 @@ internal val planJson = Json {
     prettyPrint = true
 }
 
+/** Leaves out what has its usual value, for links and for days that are sent. */
+internal val shortJson = Json {
+    ignoreUnknownKeys = true
+    explicitNulls = false
+}
+
 private val answerRules = """
 - start وend معاد الوجبة من وإلى بنظام 24 ساعة، زي 14:30.
 - need هو المطلوب من الجزء ده، وpoints هي قيمة الصنف منه.
@@ -115,14 +121,14 @@ internal fun <T> decoded(serializer: DeserializationStrategy<T>, text: String): 
     null
 }
 
-internal fun planFailure(message: String) = Result.failure<Plan>(IllegalArgumentException(message))
+internal fun <T> failure(message: String) = Result.failure<T>(IllegalArgumentException(message))
 
 /** Reads the pasted answer. The failure message is shown to the user as it is. */
 fun parsePlan(answer: String, texts: Texts): Result<Plan> {
     val from = answer.indexOf('{')
     val to = answer.lastIndexOf('}')
-    if (from < 0 || to < from) return planFailure(texts.noPlanInAnswer)
-    val plan = decoded(Plan.serializer(), answer.substring(from, to + 1)) ?: return planFailure(texts.brokenAnswer)
+    if (from < 0 || to < from) return failure(texts.noPlanInAnswer)
+    val plan = decoded(Plan.serializer(), answer.substring(from, to + 1)) ?: return failure(texts.brokenAnswer)
     return checkedPlan(plan, texts)
 }
 
@@ -134,7 +140,7 @@ internal fun checkedPlan(plan: Plan, texts: Texts): Result<Plan> {
         meals = plan.meals.map { it.copy(start = fullTime(it.start), end = fullTime(it.end)) },
         notes = plan.notes.filter(String::isNotBlank),
     )
-    return problem(clean, texts)?.let(::planFailure) ?: Result.success(clean)
+    return problem(clean, texts)?.let { failure(it) } ?: Result.success(clean)
 }
 
 /** "9:00" is what people write, but not what is parsed. */
