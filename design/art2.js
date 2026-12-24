@@ -1,0 +1,12 @@
+// More foods for the plate: bowls seen from above, meat, fish and corn.
+const bowl=(inside,rim='#C9713F')=>`<g><circle cx="50" cy="52" r="46" fill="#8F4A26"/><circle cx="50" cy="49" r="46" fill="${rim}"/><circle cx="50" cy="49" r="37" fill="#7A3D1E"/>${inside}</g>`;
+const grains=(c,pts)=>pts.map(([x,y,a])=>`<ellipse cx="${x}" cy="${y}" rx="6" ry="2.6" fill="${c}" transform="rotate(${a} ${x} ${y})"/>`).join('');
+const spots=[[34,36,20],[50,30,-30],[66,38,50],[30,52,-40],[46,48,10],[62,54,-20],[72,54,70],[40,64,35],[56,68,-10],[50,57,60]];
+S.rice=bowl(`<circle cx="50" cy="51" r="33" fill="#F6EFD9"/>${grains('#DCCFA9',spots)}`);
+S.foul=bowl(`<circle cx="50" cy="51" r="33" fill="#A0622F"/>${grains('#C98B52',spots)}<path d="M36 46c8-8 20-8 28 2" stroke="#F0C04A" stroke-width="4" stroke-linecap="round" fill="none"/>`,'#E0A458');
+S.yogurt=bowl('<circle cx="50" cy="51" r="33" fill="#FFFDF4"/><path d="M34 52c0-20 32-20 32 0 0 14-22 14-22 2 0-8 12-8 12 0" stroke="#DDD8C2" stroke-width="4" stroke-linecap="round" fill="none"/>','#7FA9B8');
+S.greens=bowl(`<circle cx="50" cy="51" r="33" fill="#3E7A35"/>${grains('#7FB55A',spots)}`);
+S.chicken='<g><path d="M60 62l22 22" stroke="#F3E8CF" stroke-width="11" stroke-linecap="round"/><circle cx="88" cy="82" r="8" fill="#F3E8CF"/><circle cx="82" cy="89" r="8" fill="#F3E8CF"/><path d="M14 18C30 2 58 8 68 28c7 14 6 30-4 38s-26 8-38-2C8 50 2 30 14 18z" fill="#B9652B"/><path d="M68 28c7 14 6 30-4 38s-26 8-38-2c26 4 42-10 42-36z" fill="#93491A"/><path d="M22 28c6-7 14-9 22-7" stroke="#E39A5B" stroke-width="5" stroke-linecap="round" fill="none"/></g>';
+S.fish='<g><path d="M70 50l26-22c-4 14-4 30 0 44z" fill="#4C7F94"/><path d="M4 50C18 24 56 20 78 50 56 80 18 76 4 50z" fill="#6FA6BA"/><path d="M4 50C22 66 56 68 78 50 56 80 18 76 4 50z" fill="#4C7F94"/><circle cx="22" cy="45" r="4" fill="#1F3A45"/><path d="M36 36c6 9 6 18 0 27M50 35c5 9 5 20 0 29" stroke="#D3E7EE" stroke-width="3" stroke-linecap="round" fill="none"/></g>';
+S.corn=`<g><path d="M50 4C34 14 30 44 34 80h32C70 44 66 14 50 4z" fill="#F2C230"/>${[22,34,46,58,70].map(y=>[41,50,59].map(x=>`<circle cx="${x}" cy="${y}" r="3.6" fill="#D99B14"/>`).join('')).join('')}<path d="M50 98C24 92 18 66 22 44c14 8 24 28 28 54zM50 98c26-6 32-32 28-54-14 8-24 28-28 54z" fill="#5C9A45"/></g>`;
+S.cheese='<g><path d="M6 62L70 20c14 4 22 18 24 34v8z" fill="#F7D24C"/><path d="M6 62h88v20H6z" fill="#E5AF25"/><circle cx="62" cy="44" r="6" fill="#D99B14"/><circle cx="30" cy="72" r="5" fill="#C08614"/><circle cx="70" cy="73" r="6" fill="#C08614"/></g>';

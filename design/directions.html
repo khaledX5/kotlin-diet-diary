@@ -1,0 +1,57 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Lalezar&family=Cairo:wght@400;600;700&family=Baloo+Bhaijaan+2:wght@500;600;700;800&family=El+Messiri:wght@600;700&family=Tajawal:wght@400;500;700&display=block" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}body{background:#DADFD6;width:900px}
+.dir{display:flex;gap:40px;padding:40px;width:900px;height:924px;justify-content:center}
+.ph{position:relative;width:390px;height:844px;border-radius:44px;overflow:hidden;box-shadow:0 18px 40px #0003}
+.art{position:absolute;overflow:visible}.abs{position:absolute}
+.nav{position:absolute;bottom:0;left:0;right:0;height:78px;display:flex;justify-content:space-around;padding-top:12px;font-size:13px}.nav div{display:grid;justify-items:center;gap:2px;height:46px}
+.row{display:flex;align-items:center;gap:12px}.sp{justify-content:space-between}
+/* A market */
+.a{font-family:Cairo;background:#FBFCF7;color:#1D2A1C}.a h1,.a h2,.a .big{font-family:Lalezar;font-weight:400}
+.a .top{position:absolute;inset:0 0 auto 0;height:318px;background:#24552F;overflow:hidden;color:#fff}
+.a .item{border-bottom:1.5px solid #DFE6D6;padding:13px 0}.a .btn{background:#D9402B;color:#fff;border-radius:12px;padding:7px 18px;font-weight:700}
+.a .dot{width:44px;height:44px;position:relative;flex:none}.a small{color:#5B6A58;font-size:14px;display:block}
+/* B plate */
+.b{font-family:"Baloo Bhaijaan 2";background:#E3EBCB;color:#26331C}.b h1{font-weight:800}.b small{font-size:14px;color:#55633F;display:block}
+.b .chip{background:#fff;border-radius:22px;padding:12px 14px;flex:1}
+/* C garden */
+.c{font-family:Tajawal;background:#F6F9F0;color:#22331F}.c h1,.c h2{font-family:"El Messiri"}.c small{font-size:14px;color:#5A6B55;display:block}
+</style></head><body><script src="art.js"></script><script>
+const nav=(bg,on,off)=>`<div class="nav" style="background:${bg};color:${off}">${[['home','اليوم'],['chart','التحليل'],['list','التقرير']].map(([i,t],k)=>`<div style="${k?'':`color:${on};font-weight:700`}">${icon(i)}${t}</div>`).join('')}</div>`;
+// ---------- A
+const A=`<section class="dir" id="a"><div class="ph a" style="background:#24552F">
+${art('eggplant',-50,-30,230,-20)}${art('lemon',210,-46,170,10)}${art('tomato',262,96,170,14)}${art('leaf',130,60,120,-50)}${art('carrot',-46,170,190,-14)}
+${art('cucumber',-40,640,150)}${art('avocado',60,650,210,-24)}${art('tomato',220,700,180,-10)}${art('leaf',300,600,130,40)}${art('bread',120,760,190,8)}
+<div class="abs" style="top:372px;width:100%;text-align:center;color:#fff"><h1 style="font-size:78px;line-height:1.1">كلت إيه؟</h1><p style="font-size:19px;margin-top:6px">بنجهّز يومك</p></div></div>
+<div class="ph a"><div class="top">${art('tomato',-34,150,150,-10)}${art('leaf',66,206,110,-62)}${art('lemon',-30,20,110,12)}${art('carrot',84,232,120,60)}
+<div class="abs" style="right:24px;top:52px"><p style="font-size:16px;color:#CFE3B8">الخميس 24 ديسمبر</p><h1 style="font-size:46px;line-height:1.15">الغدا بعد<br>ساعة وتلت</h1><p style="margin-top:8px">هنرن عليك الساعة 7:00</p></div></div>
+<div class="abs" style="top:326px;right:24px;left:24px">
+${[['bread','الفطار','2:45 م، كامل',1],['pill','فيتامين د','3:00 م، بعد الفطار',1],['tomato','الغدا','8:00 م',0],['avocado','سناكس','ضيف معاد',0]].map(([i,t,s,d])=>`<div class="row item sp"><div class="row"><div class="dot">${i=='pill'?`<div style="width:44px;height:44px;border-radius:50%;background:#F7D24C;display:grid;place-items:center">${icon('pill')}</div>`:art(i,0,0,44)}</div><div><b style="font-size:19px">${t}</b><small>${s}</small></div></div>${d?`<span style="color:#24552F">${icon('check',30)}</span>`:'<span class="btn">سجّل</span>'}</div>`).join('')}
+<div class="row sp" style="padding-top:16px">${[['drop','1.25 لتر','المياه'],['moon','7 ساعات','النوم'],['scale','90 كجم','الوزن']].map(([i,v,t])=>`<div class="row" style="gap:6px;color:#24552F">${icon(i,28)}<div style="color:#1D2A1C"><b style="font-size:16px">${v}</b><small>${t}</small></div></div>`).join('')}</div>
+</div>${nav('#EEF3E4','#D9402B','#5B6A58')}</div></section>`;
+// ---------- B
+const plate=(cx,cy,r,full)=>`<svg class="abs" viewBox="0 0 400 400" style="left:${cx-r}px;top:${cy-r}px;width:${2*r}px;height:${2*r}px"><ellipse cx="206" cy="216" rx="190" ry="186" fill="#A9B985" opacity=".55"/><circle cx="200" cy="200" r="190" fill="#FFFEFA"/><circle cx="200" cy="200" r="190" fill="none" stroke="#DDE0CC" stroke-width="3"/><circle cx="200" cy="200" r="142" fill="#F3F3E6"/><g stroke="#D5D8C2" stroke-width="3" stroke-dasharray="2 9" stroke-linecap="round"><path d="M200 200V58M200 200L77 271M200 200l123 71"/></g></svg>`;
+const B=`<section class="dir" id="b"><div class="ph b">${plate(195,360,176)}
+${art('bread',204,250,100,10)}${art('egg',226,318,78)}${art('cucumber',262,266,52)}${art('tomato',138,424,82,-8)}${art('leaf',208,424,66,40)}
+<div class="abs" style="top:584px;width:100%;text-align:center"><h1 style="font-size:58px;line-height:1.1">كلت إيه؟</h1><p style="font-size:19px;font-weight:500">طبقك بيتجهّز</p></div></div>
+<div class="ph b"><div class="abs row sp" style="top:50px;right:24px;left:24px"><div><h1 style="font-size:32px;line-height:1.2">طبق النهارده</h1><small style="font-size:16px">الخميس 24 ديسمبر</small></div><div style="width:48px;height:48px;border-radius:50%;background:#fff;display:grid;place-items:center">${icon('bell')}</div></div>
+${plate(195,300,160)}
+${art('bread',205,196,86,10)}${art('egg',228,254,66)}${art('cucumber',258,208,44)}
+<b class="abs" style="top:372px;width:100%;text-align:center;font-size:21px">الغدا<small>8:00 م</small></b><b class="abs" style="top:236px;left:86px;font-size:21px;text-align:center">العشا<small>12:30 ص</small></b>
+<div class="abs row sp" style="top:478px;right:24px;left:24px;background:#C8452B;color:#fff;border-radius:26px;padding:14px 20px"><div><b style="font-size:21px">الغدا بعد ساعة وتلت</b><p style="font-size:15px">هنرن عليك الساعة 7:00</p></div><b style="background:#fff;color:#A33320;border-radius:16px;padding:7px 18px;font-size:17px">سجّل</b></div>
+<div class="abs row" style="top:570px;right:24px;left:24px"><div class="chip row">${icon('pill',30)}<div><b style="font-size:17px">فيتامين د</b><small>اتاخد 3:00 م</small></div></div><div class="chip row">${icon('plus',30)}<div><b style="font-size:17px">سناكس</b><small>ضيف وجبة</small></div></div></div>
+<div class="abs row" style="top:662px;right:24px;left:24px">${[['drop','1.25 لتر'],['moon','7 ساعات'],['scale','90 كجم']].map(([i,v])=>`<div class="chip" style="display:grid;justify-items:center;gap:2px">${icon(i,28)}<b style="font-size:16px">${v}</b></div>`).join('')}</div>
+${nav('#fff','#C8452B','#55633F')}</div></section>`;
+// ---------- C
+const hills=(h,sun)=>`<svg class="abs" viewBox="0 0 390 ${h}" preserveAspectRatio="xMidYMax slice" style="inset:0 0 auto 0;width:390px;height:${h}px"><defs><linearGradient id="sk${h}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F6B25A"/><stop offset="1" stop-color="#FBE3A6"/></linearGradient></defs><rect width="390" height="${h}" fill="url(#sk${h})"/><circle cx="92" cy="${sun}" r="38" fill="#FFF3C9"/><path d="M0 ${h-120}C80 ${h-170} 150 ${h-150} 220 ${h-122}S340 ${h-150} 390 ${h-138}V${h}H0z" fill="#B7C77A"/><path d="M0 ${h-76}C90 ${h-112} 170 ${h-70} 250 ${h-84}S350 ${h-112} 390 ${h-96}V${h}H0z" fill="#7FA653"/><path d="M0 ${h-26}C110 ${h-62} 230 ${h-14} 390 ${h-52}V${h}H0z" fill="#3F7440"/></svg>`;
+const plant=(x,y,s,n)=>`<svg class="abs" viewBox="0 0 200 260" style="left:${x}px;top:${y}px;width:${s}px;height:${s*1.3}px"><path d="M100 256C98 190 104 130 100 40" stroke="#2F5B34" stroke-width="8" fill="none" stroke-linecap="round"/>${[[100,200,-1],[100,170,1],[101,130,-1],[101,100,1],[100,64,-1],[100,48,1]].slice(0,n).map(([a,b,d],i)=>{const w=72-i*7;return`<path d="M${a} ${b}q${d*w*.35} ${-w*.75} ${d*w} ${-w*.55}q${-d*w*.2} ${w*.65} ${-d*w} ${w*.55}z" fill="${i%2?'#4E8F3F':'#6DAE4C'}"/>`}).join('')}${n>5?'<circle cx="62" cy="142" r="15" fill="#D9402B"/><circle cx="142" cy="116" r="13" fill="#D9402B"/><circle cx="58" cy="137" r="4" fill="#F28A6E"/><circle cx="138" cy="112" r="4" fill="#F28A6E"/>':''}</svg>`;
+const C=`<section class="dir" id="c"><div class="ph c">${hills(844,210)}${plant(95,440,200,6)}<div class="abs" style="top:276px;width:100%;text-align:center"><h1 style="font-size:64px;line-height:1.2">كلت إيه؟</h1><p style="font-size:20px;font-weight:500">يومك بيكبر معاك</p></div></div>
+<div class="ph c">${hills(344,96)}${plant(30,130,142,4)}<div class="abs" style="top:50px;right:24px;left:150px"><p style="font-size:16px;font-weight:500">الخميس 24 ديسمبر</p><h1 style="font-size:34px;line-height:1.25">الغدا بعد ساعة وتلت</h1><p style="font-size:16px;margin-top:4px">هنرن عليك الساعة 7:00</p></div>
+<div class="abs" style="top:356px;right:24px;left:24px"><div class="abs" style="right:21px;top:20px;bottom:40px;width:3px;background:#A9C58B"></div>
+${[['check','الفطار','2:45 م، كامل',1],['pill','فيتامين د','3:00 م، بعد الفطار',1],['bell','الغدا','8:00 م',0],['moon','العشا','12:30 ص',0]].map(([i,t,s,d],k)=>`<div class="row sp" style="padding:10px 0;position:relative"><div class="row" style="gap:16px"><div style="width:45px;height:45px;border-radius:50%;display:grid;place-items:center;${d?'background:#3F7440;color:#fff':k==2?'background:#D9402B;color:#fff':'background:#DCE8CD'}">${icon(i)}</div><div><b style="font-size:20px">${t}</b><small>${s}</small></div></div>${k==2?'<b style="background:#D9402B;color:#fff;border-radius:22px;padding:9px 22px">سجّل</b>':''}</div>`).join('')}
+<div class="row" style="color:#2F5B34;font-weight:700;padding:8px 9px">${icon('plus')}ضيف سناكس أو دوا</div></div>
+<div class="abs row sp" style="bottom:90px;right:24px;left:24px;color:#2F5B34">${[['drop','1.25 لتر'],['moon','7 ساعات'],['scale','90 كجم']].map(([i,v])=>`<div class="row" style="gap:6px">${icon(i)}<b style="font-size:17px;color:#22331F">${v}</b></div>`).join('')}</div>
+${nav('#E4EED7','#2F5B34','#5A6B55')}</div></section>`;
+document.body.insertAdjacentHTML('beforeend',A+B+C);
+</script></body></html>

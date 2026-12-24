@@ -1,0 +1,19 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="96dp" android:height="96dp" android:viewportWidth="100" android:viewportHeight="100">
+    <path android:pathData="M50 4C34 14 30 44 34 80h32C70 44 66 14 50 4z" android:fillColor="#F2C230" />
+    <path android:pathData="M37.4,22.0a3.6,3.6 0 1,0 7.2,0a3.6,3.6 0 1,0 -7.2,0z" android:fillColor="#D99B14" />
+    <path android:pathData="M46.4,22.0a3.6,3.6 0 1,0 7.2,0a3.6,3.6 0 1,0 -7.2,0z" android:fillColor="#D99B14" />
+    <path android:pathData="M55.4,22.0a3.6,3.6 0 1,0 7.2,0a3.6,3.6 0 1,0 -7.2,0z" android:fillColor="#D99B14" />
+    <path android:pathData="M37.4,34.0a3.6,3.6 0 1,0 7.2,0a3.6,3.6 0 1,0 -7.2,0z" android:fillColor="#D99B14" />
+    <path android:pathData="M46.4,34.0a3.6,3.6 0 1,0 7.2,0a3.6,3.6 0 1,0 -7.2,0z" android:fillColor="#D99B14" />
+    <path android:pathData="M55.4,34.0a3.6,3.6 0 1,0 7.2,0a3.6,3.6 0 1,0 -7.2,0z" android:fillColor="#D99B14" />
+    <path android:pathData="M37.4,46.0a3.6,3.6 0 1,0 7.2,0a3.6,3.6 0 1,0 -7.2,0z" android:fillColor="#D99B14" />
+    <path android:pathData="M46.4,46.0a3.6,3.6 0 1,0 7.2,0a3.6,3.6 0 1,0 -7.2,0z" android:fillColor="#D99B14" />
+    <path android:pathData="M55.4,46.0a3.6,3.6 0 1,0 7.2,0a3.6,3.6 0 1,0 -7.2,0z" android:fillColor="#D99B14" />
+    <path android:pathData="M37.4,58.0a3.6,3.6 0 1,0 7.2,0a3.6,3.6 0 1,0 -7.2,0z" android:fillColor="#D99B14" />
+    <path android:pathData="M46.4,58.0a3.6,3.6 0 1,0 7.2,0a3.6,3.6 0 1,0 -7.2,0z" android:fillColor="#D99B14" />
+    <path android:pathData="M55.4,58.0a3.6,3.6 0 1,0 7.2,0a3.6,3.6 0 1,0 -7.2,0z" android:fillColor="#D99B14" />
+    <path android:pathData="M37.4,70.0a3.6,3.6 0 1,0 7.2,0a3.6,3.6 0 1,0 -7.2,0z" android:fillColor="#D99B14" />
+    <path android:pathData="M46.4,70.0a3.6,3.6 0 1,0 7.2,0a3.6,3.6 0 1,0 -7.2,0z" android:fillColor="#D99B14" />
+    <path android:pathData="M55.4,70.0a3.6,3.6 0 1,0 7.2,0a3.6,3.6 0 1,0 -7.2,0z" android:fillColor="#D99B14" />
+    <path android:pathData="M50 98C24 92 18 66 22 44c14 8 24 28 28 54zM50 98c26-6 32-32 28-54-14 8-24 28-28 54z" android:fillColor="#5C9A45" />
+</vector>
