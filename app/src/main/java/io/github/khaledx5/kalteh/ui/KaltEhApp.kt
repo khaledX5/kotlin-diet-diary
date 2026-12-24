@@ -41,6 +41,7 @@ private val tabs =
         R.drawable.ic_home to Texts::tabToday,
         R.drawable.ic_list to Texts::tabReport,
         R.drawable.ic_plan to Texts::tabPlan,
+        R.drawable.ic_settings to Texts::tabSettings,
     )
 
 @Composable
@@ -98,7 +99,8 @@ private fun MainScreens(model: AppViewModel) {
                 meal != null -> MealScreen(model, diary, date, meal) { mealId = null }
                 tab == 0 -> TodayScreen(model, diary, date, today, { dateText = it.toString() }) { mealId = it }
                 tab == 1 -> ReportScreen(diary, date, today) { dateText = it.toString() }
-                else -> PlanScreen(model, diary, today)
+                tab == 2 -> PlanScreen(model, diary, today)
+                else -> SettingsScreen(diary, model::change)
             }
         }
     }
