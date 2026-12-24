@@ -31,12 +31,17 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.khaledx5.kalteh.R
+import io.github.khaledx5.kalteh.domain.Texts
 import io.github.khaledx5.kalteh.domain.diaryDate
 import java.time.LocalDate
 import java.time.LocalDateTime
 
 private val tabs =
-    listOf(R.drawable.ic_home to "اليوم", R.drawable.ic_list to "التقرير", R.drawable.ic_plan to "النظام")
+    listOf(
+        R.drawable.ic_home to Texts::tabToday,
+        R.drawable.ic_list to Texts::tabReport,
+        R.drawable.ic_plan to Texts::tabPlan,
+    )
 
 @Composable
 fun KaltEhApp(model: AppViewModel) {
@@ -46,6 +51,7 @@ fun KaltEhApp(model: AppViewModel) {
 
 @Composable
 private fun MainScreens(model: AppViewModel) {
+    val texts = LocalTexts.current
     val diary by model.diary.collectAsStateWithLifecycle()
     val message by model.message.collectAsStateWithLifecycle()
     var today by remember { mutableStateOf(diaryDate(LocalDateTime.now())) }
@@ -81,7 +87,7 @@ private fun MainScreens(model: AppViewModel) {
                     tabs.forEachIndexed { i, (icon, label) ->
                         NavigationBarItem(tab == i, {
                             tab = i
-                        }, { Icon(painterResource(icon), null) }, label = { Text(label) })
+                        }, { Icon(painterResource(icon), null) }, label = { Text(label(texts)) })
                     }
                 }
             }

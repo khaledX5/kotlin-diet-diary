@@ -39,6 +39,7 @@ private val pieces = listOf(
 /** The plate fills up piece by piece, then the day opens. */
 @Composable
 fun LoadingScreen(onDone: () -> Unit) {
+    val texts = LocalTexts.current
     val done by rememberUpdatedState(onDone)
     val moving = ValueAnimator.areAnimatorsEnabled()
     LaunchedEffect(Unit) {
@@ -57,9 +58,13 @@ fun LoadingScreen(onDone: () -> Unit) {
                 FoodPiece(p.res, w * p.size, w * p.x, w * p.y, if (moving) 150 + i * PIECE_GAP_MILLIS else 0, w * 0.6f)
             }
         }
-        Text("كلت إيه؟", color = MaterialTheme.colorScheme.onBackground, style = MaterialTheme.typography.displayMedium)
         Text(
-            "طبقك بيتجهّز",
+            texts.appName,
+            color = MaterialTheme.colorScheme.onBackground,
+            style = MaterialTheme.typography.displayMedium,
+        )
+        Text(
+            texts.loading,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.titleMedium,
         )

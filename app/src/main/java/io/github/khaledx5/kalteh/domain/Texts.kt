@@ -1,0 +1,304 @@
+package io.github.khaledx5.kalteh.domain
+
+import java.time.DayOfWeek
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
+import java.time.format.TextStyle
+import java.util.Locale
+
+private val arabicDays = mapOf(
+    DayOfWeek.SATURDAY to "السبت",
+    DayOfWeek.SUNDAY to "الأحد",
+    DayOfWeek.MONDAY to "الاتنين",
+    DayOfWeek.TUESDAY to "التلات",
+    DayOfWeek.WEDNESDAY to "الأربع",
+    DayOfWeek.THURSDAY to "الخميس",
+    DayOfWeek.FRIDAY to "الجمعة",
+)
+
+/** Every sentence of the app in both languages, side by side, so none can be left without its pair. */
+class Texts(val language: Language) {
+    private val isArabic = language == Language.ARABIC
+    private val locale = if (isArabic) Locale.forLanguageTag("ar-EG-u-nu-latn") else Locale.ENGLISH
+    private val dayFormat = DateTimeFormatter.ofPattern("EEEE d/M", locale)
+    private val clockFormat = DateTimeFormatter.ofPattern("h:mm a", locale)
+    private val shortClockFormat = DateTimeFormatter.ofPattern("h:mm", locale)
+
+    private fun t(arabic: String, english: String) = if (isArabic) arabic else english
+
+    // Shared
+    val comma = t("، ", ", ")
+    val appName = t("كلت إيه؟", "What did you eat?")
+    val loading = t("طبقك بيتجهّز", "Getting your plate ready")
+    val cancel = t("إلغاء", "Cancel")
+    val ok = t("تمام", "OK")
+    val save = t("احفظ", "Save")
+    val log = t("سجّل", "Log")
+    val edit = t("عدّل", "Edit")
+    val delete = t("امسح", "Delete")
+    val back = t("رجوع", "Back")
+    val open = t("افتح", "Open")
+    val tabToday = t("اليوم", "Today")
+    val tabReport = t("التقرير", "Report")
+    val tabPlan = t("النظام", "Plan")
+    val tabSettings = t("الإعدادات", "Settings")
+
+    /** Words of the built-in plan have a translation; what the user typed stays as it is. */
+    fun plan(word: String) = if (isArabic) word else englishPlanWords[word] ?: word
+
+    fun day(date: LocalDate): String = date.format(dayFormat)
+
+    fun time(time: String): String = LocalDateTime.parse(time).format(clockFormat)
+
+    fun clock(time: LocalTime): String = time.format(clockFormat)
+
+    fun mealTime(meal: Meal): String {
+        val start = LocalTime.parse(meal.start)
+        val end = LocalTime.parse(meal.end)
+        val sameHalf = (start.hour < 12) == (end.hour < 12)
+        return when {
+            start == end -> clock(start)
+            sameHalf -> "${start.format(shortClockFormat)} - ${clock(end)}"
+            else -> "${clock(start)} - ${clock(end)}"
+        }
+    }
+
+    fun weekDay(day: DayOfWeek): String =
+        if (isArabic) arabicDays.getValue(day) else day.getDisplayName(TextStyle.FULL, locale)
+
+    fun food(food: EatenFood) =
+        "${plan(food.name)} (${plan(food.amount)})" + if (food.count > 1) " ×${food.count}" else ""
+
+    fun foods(log: MealLog) = log.foods.joinToString(comma, transform = ::food)
+
+    fun missing(log: MealLog) = log.missing.joinToString(comma) { name ->
+        plan(name) + log.left[name]?.let { t(" (فاضل $it)", " ($it left)") }.orEmpty()
+    }
+
+    fun over(log: MealLog) = log.over.joinToString(comma, transform = ::plan)
+
+    fun extra(kind: ExtraKind) = when (kind) {
+        ExtraKind.SUPERMARKET -> t("سوبر ماركت", "Snack from a shop")
+        ExtraKind.SUGAR -> t("معلقة سكر أو عسل", "Spoon of sugar or honey")
+        ExtraKind.OTHER -> t("حاجة بره النظام", "Off the plan")
+    }
+
+    // Today
+    val today = t("النهارده", "Today")
+    val dayBefore = t("اللي قبله", "Previous")
+    val dayAfter = t("اللي بعده", "Next")
+    val mealComplete = t("الوجبة كاملة", "Meal complete")
+    val glassOfWater = t("+ كوباية (ربع لتر)", "+ Glass (0.25 L)")
+    val removeOne = t("شيل واحدة", "Remove one")
+    val otherThings = t("حاجات تانية", "Other things")
+    val whatWasIt = t("أكلت أو شربت إيه؟", "What did you eat or drink?")
+    val weightAndNotes = t("الوزن والملاحظات", "Weight and notes")
+    val weightLabel = t("الوزن بالكيلو (مرة في الأسبوع)", "Weight in kg (once a week)")
+    val noteLabel = t("ملاحظة للدكتورة", "Note for the doctor")
+    val logged = t("اتسجّل", "Logged")
+    val plateComplete = t("كامل", "complete")
+    val plateIncomplete = t("ناقص أو زيادة", "something is missing or over")
+
+    fun plateEmpty(meal: Meal) = t("لسه ما اتسجلش، معاده ${mealTime(meal)}", "not logged yet, due ${mealTime(meal)}")
+
+    fun next(meal: Meal) = t("الجاي: ${meal.name}", "Next: ${plan(meal.name)}")
+
+    fun due(meal: Meal) = t("معاده ${mealTime(meal)}", "Due ${mealTime(meal)}")
+
+    fun eatenAt(log: MealLog) = t("أكلتها ${time(log.time)}", "Eaten at ${time(log.time)}")
+
+    fun missingLine(log: MealLog) = t("ناقص: ", "Missing: ") + missing(log)
+
+    fun overLine(log: MealLog) = t("زيادة في: ", "Too much of: ") + over(log)
+
+    fun offPlanLine(what: String) = t("بره النظام: $what", "Off the plan: $what")
+
+    fun water(cups: Int, goal: Double) =
+        t("المياه: ${liters(cups)} من ${number(goal)} لتر", "Water: ${liters(cups)} of ${number(goal)} L")
+
+    // Rules
+    fun gapTooShort(before: MealLog, after: MealLog, hours: Int) = t(
+        "بين ${before.mealName} و${after.mealName} أقل من ${hours(hours)}",
+        "Less than ${hours(hours)} between ${plan(before.mealName)} and ${plan(after.mealName)}",
+    )
+
+    val checkupTomorrow = t(
+        "بكرة المتابعة: النهارده من غير سوبر ماركت",
+        "Check-up tomorrow: no shop snacks today",
+    )
+
+    fun marketLimit(limit: Int) = t("السوبر ماركت $limit بس في اليوم", "Only $limit shop snack a day")
+
+    fun sugarLimit(limit: Int) = t("السكر والعسل $limit م.ص بس في اليوم", "Only $limit tsp of sugar or honey a day")
+
+    fun readyLimit(count: Int, limit: Int) =
+        t("الجاهز والمقلي وصل $count من $limit الأسبوع ده", "Fast or fried food: $count of $limit this week")
+
+    fun hours(count: Int) = if (isArabic) {
+        arabicHours(count)
+    } else if (count == 1) {
+        "1 hour"
+    } else {
+        "$count hours"
+    }
+
+    private fun arabicHours(count: Int) = when (count) {
+        1 -> "ساعة"
+        2 -> "ساعتين"
+        in 3..10 -> "$count ساعات"
+        else -> "$count ساعة"
+    }
+
+    // Logging a meal
+    val suggest = t("اقترح عليّا", "Suggest a meal")
+    val suggestAgain = t("اقتراح تاني", "Another suggestion")
+    val details = t("تفاصيل", "Details")
+    val ateOffPlan = t("أكلت حاجة بره النظام؟", "Did you eat anything off the plan?")
+    val readyFood = t("أكل جاهز أو مقلي", "Fast or fried food")
+    val changeTime = t("غيّر المعاد", "Change time")
+    val deleteMeal = t("امسح تسجيل الوجبة", "Delete this meal log")
+    val saveMeal = t("احفظ الوجبة", "Save meal")
+    val whenEaten = t("أكلت الساعة كام؟", "When did you eat?")
+    val tooMuch = t("زيادة عن المطلوب", "More than needed")
+    val done = t("تمام ✅", "Done ✅")
+    val pickOne = t("اختار واحد", "Pick one")
+    val waitsForDoctor = t(" • مستني الدكتورة", " • waits for the doctor")
+
+    fun at(time: String) = t("المعاد: ${time(time)}", "Time: ${time(time)}")
+
+    fun pickOneOrFill(left: Int) = t("اختار واحد، أو كمّل $left", "Pick one, or fill $left")
+
+    fun leftOf(left: Int, need: Int) = t("فاضل $left من $need", "$left of $need left")
+
+    // Report
+    val thisDay = t("اليوم ده", "This day")
+    val week = t("الأسبوع", "Week")
+    val weekBefore = t("الأسبوع اللي قبله", "Week before")
+    val shareReport = t("شير التقرير مع الدكتورة", "Share the report with the doctor")
+    val notLogged = t("مش متسجل", "not logged")
+    val readyTag = t("جاهز أو مقلي", "Fast or fried food")
+
+    fun waterTotal(cups: Int) = t("المياه: ${liters(cups)} لتر", "Water: ${liters(cups)} L")
+
+    fun weight(kg: Double) = t("الوزن: $kg كجم", "Weight: $kg kg")
+
+    fun weightChange(first: Double, last: Double) =
+        t("الوزن: من $first لـ $last كجم", "Weight: from $first to $last kg")
+
+    fun note(text: String) = t("ملاحظة: $text", "Note: $text")
+
+    fun weekTitle(first: LocalDate, last: LocalDate) =
+        t("تقرير الأسبوع: ${day(first)} - ${day(last)}", "Week report: ${day(first)} - ${day(last)}")
+
+    fun completeMeals(count: Int, all: Int) = t("وجبات كاملة: $count من $all", "Complete meals: $count of $all")
+
+    fun loggedMeals(count: Int) = t("وجبات متسجلة: $count", "Logged meals: $count")
+
+    fun goodWaterDays(count: Int, all: Int) =
+        t("أيام المياه المظبوطة: $count من $all", "Days with enough water: $count of $all")
+
+    fun count(name: String, count: Int) = "$name: $count"
+
+    // Plan
+    val doctorsPlan = t("نظام الدكتورة", "The doctor's plan")
+    val planChanged = t("الدكتورة عدّلت النظام؟", "Did the doctor change the plan?")
+    val stepPhoto = t("1. اختار صورة الورقة الجديدة.", "1. Pick a photo of the new sheet.")
+    val pickPhoto = t("اختار الصورة", "Pick the photo")
+    val changePhoto = t("غيّر الصورة", "Change the photo")
+    val sheetPhoto = t("ورقة الدكتورة", "The doctor's sheet")
+    val stepSend = t(
+        "2. ابعتها لتطبيق بيقرا الصور. لو الطلب ماوصلش مع الصورة، الصقه هناك لأنه منسوخ.",
+        "2. Send it to an app that reads photos. The request is copied too: paste it there if it did not arrive.",
+    )
+    val sendPhoto = t("ابعت الصورة والطلب", "Send the photo and the request")
+    val stepPaste = t(
+        "3. انسخ رده كله، وارجع هنا. هتشوف التعديلات قبل ما تتطبق.",
+        "3. Copy the whole answer and come back. You will see the changes before they are used.",
+    )
+    val pasteAnswer = t("الصق الرد وحدّث النظام", "Paste the answer and update")
+    val noChanges = t("مفيش أي تغيير عن النظام الحالي.", "Nothing differs from the current plan.")
+    val planUpdated = t("النظام اتحدّث", "The plan is updated")
+    val restorePlan = t("رجّع النظام اللي قبله", "Bring back the plan before it")
+    val tapToEdit = t("دوس على أي صنف عشان تعدّله", "Tap any food to edit it")
+    val waiting = t(" • مستني", " • waiting")
+    val checkChanges = t("راجع التعديلات على الورقة", "Check the changes against the sheet")
+    val apply = t("طبّق", "Apply")
+    val editFood = t("تعديل الصنف", "Edit food")
+    val foodName = t("الصنف", "Food")
+    val foodAmount = t("الكمية", "Amount")
+    val waitsForAnswer = t("مستني تأكيد الدكتورة", "Waits for the doctor's answer")
+    val waitsTag = t(" (مستني تأكيد)", " (waits for an answer)")
+
+    fun lastChange(date: String?) = t("آخر تعديل للنظام: ", "Last change: ") + date.orEmpty()
+
+    fun slotNeed(slot: Slot) = t("${slot.name} (المطلوب ${slot.need})", "${plan(slot.name)} (needs ${slot.need})")
+
+    /** The arrow follows the reading direction. */
+    fun change(before: String, after: String) = t("$before ← $after", "$before → $after")
+
+    fun worth(points: Int) = t(" بقيمة $points", " worth $points")
+
+    // Settings
+    val look = t("المظهر", "Look")
+    val languageTitle = t("اللغة", "Language")
+    val mealTimes = t("مواعيد الوجبات", "Meal times")
+    val mealFrom = t("من", "From")
+    val mealTo = t("لحد", "To")
+    val rules = t("قواعد النظام", "Plan rules")
+    val gapRule = t("أقل فرق بين الوجبات", "Shortest gap between meals")
+    val waterRule = t("المياه في اليوم", "Water a day")
+    val readyRule = t("الجاهز والمقلي في الأسبوع", "Fast or fried food a week")
+    val marketRule = t("السوبر ماركت في اليوم", "Shop snacks a day")
+    val sugarRule = t("معالق السكر والعسل في اليوم", "Spoons of sugar or honey a day")
+    val checkupDay = t("يوم المتابعة", "Check-up day")
+    val checkupHint = t(
+        "الأسبوع في التقرير بيبدأ منه، واليوم اللي قبله من غير سوبر ماركت.",
+        "The report week starts on it, and the day before has no shop snacks.",
+    )
+
+    fun theme(mode: ThemeMode) = when (mode) {
+        ThemeMode.SYSTEM -> t("زي الموبايل", "Same as phone")
+        ThemeMode.LIGHT -> t("نهاري", "Light")
+        ThemeMode.DARK -> t("مسائي", "Dark")
+    }
+
+    fun litersText(amount: Double) = t("${number(amount)} لتر", "${number(amount)} L")
+
+    fun more(name: String) = t("زوّد $name", "More: $name")
+
+    fun less(name: String) = t("قلّل $name", "Less: $name")
+
+    // Problems
+    val damagedFile = t(
+        "ملف التسجيل كان تالف، فبدأت واحد جديد واحتفظت بالقديم.",
+        "The diary file was damaged, so a new one was started and the old one was kept.",
+    )
+    val saveFailed = t(
+        "الحفظ مانفعش. اتأكد إن فيه مساحة على الموبايل.",
+        "Saving failed. Check that the phone has free space.",
+    )
+    val photoFailed = t("الصورة ماتفتحتش. جرّب صورة تانية.", "The photo did not open. Try another one.")
+    val noPlanInAnswer = t(
+        "الرد المنسوخ مفيهوش نظام. انسخ الرد كله وجرّب تاني.",
+        "There is no plan in the copied answer. Copy all of it and try again.",
+    )
+    val brokenAnswer = t(
+        "الرد ناقص أو شكله اتغيّر. انسخه كله من أوله لآخره.",
+        "The answer is cut or changed. Copy it from start to end.",
+    )
+    val emptyPart = t("فيه وجبة أو جزء فاضي أو متكرر في الرد.", "A meal or a part is empty or repeated in the answer.")
+    val badFood = t("فيه صنف من غير اسم أو كمية غلط في الرد.", "A food has no name or a wrong amount in the answer.")
+    val badRules = t("قواعد المياه أو المواعيد مش منطقية.", "The water or time rules do not make sense.")
+
+    companion object {
+        private val all = Language.entries.associateWith(::Texts)
+
+        fun of(language: Language): Texts = all.getValue(language)
+
+        fun liters(cups: Int): String = number(cups * CUP_LITERS)
+
+        fun number(value: Double): String = String.format(Locale.US, "%.2f", value).trimEnd('0').trimEnd('.')
+    }
+}

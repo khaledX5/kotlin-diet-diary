@@ -1,64 +1,57 @@
 package io.github.khaledx5.kalteh.domain
 
 import java.time.LocalDate
-import java.time.LocalDateTime
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 
-private val arabic = Locale.forLanguageTag("ar-EG-u-nu-latn")
-private val dayFormat = DateTimeFormatter.ofPattern("EEEE d/M", arabic)
-private val timeFormat = DateTimeFormatter.ofPattern("h:mm a", arabic)
-
-fun dayTitle(date: LocalDate): String = date.format(dayFormat)
-
-fun timeText(time: String): String = LocalDateTime.parse(time).format(timeFormat)
-
-fun liters(cups: Int): String = String.format(Locale.US, "%.2f", cups * CUP_LITERS).trimEnd('0').trimEnd('.')
-
-fun foodText(food: EatenFood) = "${food.name} (${food.amount})" + if (food.count > 1) " ×${food.count}" else ""
-
-private fun mealLines(log: MealLog): List<String> = listOfNotNull(
-    "*${log.mealName}* - ${timeText(log.time)}" + if (log.complete) " ✅" else "",
-    log.foods.joinToString("، ", transform = ::foodText).ifBlank { null },
-    log.other.ifBlank { null }?.let { "بره النظام: $it" },
-    "جاهز أو مقلي".takeIf { log.ready },
-    log.missing.joinToString("، ").ifBlank { null }?.let { "ناقص: $it" },
-    log.over.joinToString("، ").ifBlank { null }?.let { "زيادة في: $it" },
+private fun mealLines(texts: Texts, log: MealLog): List<String> = listOfNotNull(
+    "*${texts.plan(log.mealName)}* - ${texts.time(log.time)}" + if (log.complete) " ✅" else "",
+    texts.foods(log).ifBlank { null },
+    log.other.ifBlank { null }?.let(texts::offPlanLine),
+    texts.readyTag.takeIf { log.ready },
+    log.takeIf { it.missing.isNotEmpty() }?.let(texts::missingLine),
+    log.takeIf { it.over.isNotEmpty() }?.let(texts::overLine),
 )
 
+private fun extraLine(texts: Texts, extra: Extra) =
+    listOf(texts.extra(extra.kind), extra.text).filter { it.isNotBlank() }.joinToString(": ") +
+        " - ${texts.time(extra.time)}"
+
 fun dayReport(diary: Diary, date: LocalDate): String {
+    val texts = diary.texts
     val day = diary.day(date)
     val meals = diary.plan.meals.map { meal ->
-        day.meals[meal.id]?.let { mealLines(it).joinToString("\n") } ?: "*${meal.name}* - مش متسجل"
+        day.meals[meal.id]?.let { mealLines(texts, it).joinToString("\n") }
+            ?: "*${texts.plan(meal.name)}* - ${texts.notLogged}"
     }
-    val extras = day.extras.map { "${it.kind.label}: ${it.text} - ${timeText(it.time)}".replace(":  -", " -") }
     val end = listOfNotNull(
-        "المياه: ${liters(day.waterCups)} لتر",
-        day.weight?.let { "الوزن: $it كجم" },
-        day.note.ifBlank { null }?.let { "ملاحظة: $it" },
+        texts.waterTotal(day.waterCups),
+        day.weight?.let(texts::weight),
+        day.note.ifBlank { null }?.let(texts::note),
     )
-    return (listOf("📅 *${dayTitle(date)}*") + meals + (extras + end).joinToString("\n")).joinToString("\n\n")
+    val rest = (day.extras.map { extraLine(texts, it) } + end).joinToString("\n")
+    return (listOf("📅 *${texts.day(date)}*") + meals + rest).joinToString("\n\n")
 }
 
 /** Days before the first entry and after [today] stay out of the totals. */
 fun weekReport(diary: Diary, date: LocalDate, today: LocalDate): String {
+    val texts = diary.texts
     val start = diary.days.keys.minOrNull()?.let(LocalDate::parse) ?: today
     val dates = diary.week(date).filter { it in start..today }.ifEmpty { listOf(date) }
     val days = dates.map(diary::day)
     val meals = days.flatMap { it.meals.values }
     val weights = days.mapNotNull { it.weight }
+    val goodWaterDays = days.count { it.waterCups * CUP_LITERS >= diary.plan.rules.waterLiters }
+    val marketCount = days.sumOf { day -> day.extras.count { it.kind == ExtraKind.SUPERMARKET } }
     val summary = listOfNotNull(
-        "📋 *تقرير الأسبوع: ${dayTitle(dates.first())} - ${dayTitle(dates.last())}*",
-        "وجبات كاملة: ${meals.count { it.complete }} من ${dates.size * diary.plan.meals.size}",
-        "وجبات متسجلة: ${meals.size}",
-        "أيام المياه المظبوطة: ${days.count {
-            it.waterCups * CUP_LITERS >= diary.plan.rules.waterLiters
-        }} من ${dates.size}",
-        "جاهز أو مقلي: ${meals.count { it.ready }}",
-        "سوبر ماركت: ${days.sumOf { d -> d.extras.count { it.kind == ExtraKind.SUPERMARKET } }}",
-        weights.takeIf { it.isNotEmpty() }?.let {
-            "الوزن: " +
-                if (it.size > 1) "من ${it.first()} لـ ${it.last()} كجم" else "${it[0]} كجم"
+        "📋 *${texts.weekTitle(dates.first(), dates.last())}*",
+        texts.completeMeals(meals.count { it.complete }, dates.size * diary.plan.meals.size),
+        texts.loggedMeals(meals.size),
+        texts.goodWaterDays(goodWaterDays, dates.size),
+        texts.count(texts.readyTag, meals.count { it.ready }),
+        texts.count(texts.extra(ExtraKind.SUPERMARKET), marketCount),
+        when (weights.size) {
+            0 -> null
+            1 -> texts.weight(weights.first())
+            else -> texts.weightChange(weights.first(), weights.last())
         },
     ).joinToString("\n")
     return (listOf(summary) + dates.map { dayReport(diary, it) }).joinToString("\n\n──────────\n\n")

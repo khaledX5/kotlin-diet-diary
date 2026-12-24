@@ -78,6 +78,7 @@ fun PlateBase(parts: Int, modifier: Modifier = Modifier) {
 /** One part per meal. Each logged food drops into its own part. */
 @Composable
 fun DayPlate(meals: List<Meal>, day: DayLog, onMeal: (String) -> Unit, modifier: Modifier = Modifier) {
+    val texts = LocalTexts.current
     BoxWithConstraints(modifier.fillMaxWidth().aspectRatio(1f), Alignment.Center) {
         val w = maxWidth
         val scale = if (meals.size > 3) 3f / meals.size else 1f
@@ -90,18 +91,18 @@ fun DayPlate(meals: List<Meal>, day: DayLog, onMeal: (String) -> Unit, modifier:
             val state = if (log ==
                 null
             ) {
-                "لسه ما اتسجلش، معاده ${meal.time}"
+                texts.plateEmpty(meal)
             } else if (log.complete) {
-                "كامل"
+                texts.plateComplete
             } else {
-                "ناقص أو زيادة"
+                texts.plateIncomplete
             }
             Box(
                 Modifier.absoluteOffset(reach * cos(angle).toFloat(), reach * sin(angle).toFloat())
                     .size(w * 0.36f * scale).clip(CircleShape).clickable { onMeal(meal.id) }
                     .clearAndSetSemantics {
-                        contentDescription = "${meal.name}، $state"
-                        onClick("افتح") {
+                        contentDescription = texts.plan(meal.name) + texts.comma + state
+                        onClick(texts.open) {
                             onMeal(meal.id)
                             true
                         }
@@ -110,9 +111,9 @@ fun DayPlate(meals: List<Meal>, day: DayLog, onMeal: (String) -> Unit, modifier:
             ) {
                 if (art.isEmpty()) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(meal.name, color = plateInk, style = MaterialTheme.typography.titleLarge)
+                        Text(texts.plan(meal.name), color = plateInk, style = MaterialTheme.typography.titleLarge)
                         Text(
-                            if (log == null) meal.time else "اتسجّل",
+                            if (log == null) texts.mealTime(meal) else texts.logged,
                             color = plateInkSoft,
                             style = MaterialTheme.typography.bodyMedium,
                             textAlign = TextAlign.Center,

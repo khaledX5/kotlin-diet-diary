@@ -4,8 +4,10 @@ import io.github.khaledx5.kalteh.domain.DayLog
 import io.github.khaledx5.kalteh.domain.Diary
 import io.github.khaledx5.kalteh.domain.Extra
 import io.github.khaledx5.kalteh.domain.ExtraKind
+import io.github.khaledx5.kalteh.domain.Language
 import io.github.khaledx5.kalteh.domain.Meal
 import io.github.khaledx5.kalteh.domain.Picks
+import io.github.khaledx5.kalteh.domain.Texts
 import io.github.khaledx5.kalteh.domain.defaultPlan
 import io.github.khaledx5.kalteh.domain.diaryDate
 import io.github.khaledx5.kalteh.domain.mealLog
@@ -30,6 +32,7 @@ class DomainTest {
     private val breakfast = defaultPlan.meals[0]
     private val lunch = defaultPlan.meals[1]
     private val main = breakfast.variants[0]
+    private val arabic = Texts.of(Language.ARABIC)
     private fun log(meal: Meal, picks: Picks, time: String, ready: Boolean = false) =
         mealLog(meal, meal.variants[0], picks, time, "", ready)
 
@@ -71,7 +74,9 @@ class DomainTest {
             ),
             "2026-12-24T14:30",
         )
-        assertEquals(listOf("البدائل (فاضل 2)"), log.missing)
+        assertEquals(listOf("البدائل"), log.missing)
+        assertEquals("البدائل (فاضل 2)", arabic.missing(log))
+        assertEquals("Sides (2 left)", Texts.of(Language.ENGLISH).missing(log))
         assertEquals(listOf("العيش"), log.over)
         assertEquals(2, slotStates(main, mapOf("veg" to mapOf("veg" to 2)))[2].got)
     }
@@ -109,15 +114,18 @@ class DomainTest {
 
     @Test fun `pasted plan round-trips and shows only real changes`() {
         val prompt = updatePrompt(defaultPlan)
-        val same = parsePlan("أكيد:\n```json\n" + prompt.substring(prompt.indexOf('{')) + "\n```").getOrThrow()
-        assertTrue(planChanges(defaultPlan, same).isEmpty())
-        val edited = parsePlan(prompt.substring(prompt.indexOf('{')).replace("10 م.ك", "8 م.ك")).getOrThrow()
-        assertEquals(listOf("✏️ الغدا، رز عادي: 10 م.ك ← الغدا، رز عادي: 8 م.ك"), planChanges(defaultPlan, edited))
+        val same = parsePlan("أكيد:\n```json\n" + prompt.substring(prompt.indexOf('{')) + "\n```", arabic).getOrThrow()
+        assertTrue(planChanges(defaultPlan, same, arabic).isEmpty())
+        val edited = parsePlan(prompt.substring(prompt.indexOf('{')).replace("10 م.ك", "8 م.ك"), arabic).getOrThrow()
+        assertEquals(
+            listOf("✏️ الغدا، رز عادي: 10 م.ك ← الغدا، رز عادي: 8 م.ك"),
+            planChanges(defaultPlan, edited, arabic),
+        )
     }
 
     @Test fun `bad answers are refused`() {
         listOf("مش عارف", "{", "{}", "{\"meals\":[]}", "{\"meals\":[{\"id\":\"a\"}]}").forEach {
-            assertTrue(it, parsePlan(it).isFailure)
+            assertTrue(it, parsePlan(it, arabic).isFailure)
         }
     }
 }

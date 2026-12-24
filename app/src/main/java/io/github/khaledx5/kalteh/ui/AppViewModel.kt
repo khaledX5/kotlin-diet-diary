@@ -8,6 +8,7 @@ import io.github.khaledx5.kalteh.data.DiaryStore
 import io.github.khaledx5.kalteh.domain.DayLog
 import io.github.khaledx5.kalteh.domain.Diary
 import io.github.khaledx5.kalteh.domain.Plan
+import io.github.khaledx5.kalteh.domain.texts
 import java.io.File
 import java.io.IOException
 import java.time.LocalDate
@@ -23,7 +24,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val loaded = store.load()
     private val _diary = MutableStateFlow(loaded.diary)
     private val _message = MutableStateFlow(
-        "ملف التسجيل كان تالف، فبدأت واحد جديد واحتفظت بالقديم.".takeIf { loaded.damaged },
+        loaded.diary.texts.damagedFile.takeIf { loaded.damaged },
     )
     private val _photo = MutableStateFlow(photoFile.takeIf { it.exists() }?.lastModified())
     val diary = _diary.asStateFlow()
@@ -42,7 +43,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             try {
                 synchronized(store) { store.save(_diary.value) }
             } catch (_: IOException) {
-                tell("الحفظ مانفعش. اتأكد إن فيه مساحة على الموبايل.")
+                tell(_diary.value.texts.saveFailed)
             }
         }
     }
@@ -64,6 +65,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 false
             }
         }
-        if (saved) _photo.value = System.currentTimeMillis() else tell("الصورة ماتفتحتش. جرّب صورة تانية.")
+        if (saved) _photo.value = System.currentTimeMillis() else tell(_diary.value.texts.photoFailed)
     }
 }

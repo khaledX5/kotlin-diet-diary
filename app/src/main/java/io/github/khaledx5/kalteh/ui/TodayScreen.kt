@@ -39,23 +39,20 @@ import io.github.khaledx5.kalteh.domain.Extra
 import io.github.khaledx5.kalteh.domain.ExtraKind
 import io.github.khaledx5.kalteh.domain.Meal
 import io.github.khaledx5.kalteh.domain.MealLog
-import io.github.khaledx5.kalteh.domain.dayTitle
-import io.github.khaledx5.kalteh.domain.foodText
-import io.github.khaledx5.kalteh.domain.liters
-import io.github.khaledx5.kalteh.domain.timeText
 import io.github.khaledx5.kalteh.domain.warnings
 import java.time.LocalDate
 import java.time.LocalDateTime
 
 @Composable
 fun DateBar(date: LocalDate, today: LocalDate, onDate: (LocalDate) -> Unit) {
+    val texts = LocalTexts.current
     Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-        TextButton({ onDate(date.minusDays(1)) }) { Text("اللي قبله") }
+        TextButton({ onDate(date.minusDays(1)) }) { Text(texts.dayBefore) }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(if (date == today) "النهارده" else dayTitle(date), style = MaterialTheme.typography.headlineSmall)
-            if (date == today) Text(dayTitle(date), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(if (date == today) texts.today else texts.day(date), style = MaterialTheme.typography.headlineSmall)
+            if (date == today) Text(texts.day(date), color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        TextButton({ onDate(date.plusDays(1)) }, enabled = date < today) { Text("اللي بعده") }
+        TextButton({ onDate(date.plusDays(1)) }, enabled = date < today) { Text(texts.dayAfter) }
     }
 }
 
@@ -108,15 +105,16 @@ fun TodayScreen(
 /** The one thing to do next, so it gets the strongest colour on the screen. */
 @Composable
 private fun NextMeal(meal: Meal, onOpen: () -> Unit) {
+    val texts = LocalTexts.current
     val colors = MaterialTheme.colorScheme
     Card(onOpen, Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(colors.primary, colors.onPrimary)) {
         Row(Modifier.fillMaxWidth().padding(20.dp, 14.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("الجاي: ${meal.name}", style = MaterialTheme.typography.titleLarge)
-                Text("معاده ${meal.time}")
+                Text(texts.next(meal), style = MaterialTheme.typography.titleLarge)
+                Text(texts.due(meal))
             }
             Text(
-                "سجّل",
+                texts.log,
                 Modifier.background(colors.onPrimary, MaterialTheme.shapes.small).padding(20.dp, 6.dp),
                 color = colors.primary,
                 style = MaterialTheme.typography.titleMedium,
@@ -127,38 +125,41 @@ private fun NextMeal(meal: Meal, onOpen: () -> Unit) {
 
 @Composable
 private fun MealCard(meal: Meal, log: MealLog, onOpen: () -> Unit) {
+    val texts = LocalTexts.current
     Section(null) {
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(meal.name, style = MaterialTheme.typography.titleLarge)
-                Text("أكلتها ${timeText(log.time)}", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(texts.plan(meal.name), style = MaterialTheme.typography.titleLarge)
+                Text(texts.eatenAt(log), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            OutlinedButton(onOpen) { Text("عدّل") }
+            OutlinedButton(onOpen) { Text(texts.edit) }
         }
-        if (log.foods.isNotEmpty()) Text(log.foods.joinToString("، ", transform = ::foodText))
-        if (log.other.isNotBlank()) Text("بره النظام: ${log.other}")
+        if (log.foods.isNotEmpty()) Text(texts.foods(log))
+        if (log.other.isNotBlank()) Text(texts.offPlanLine(log.other))
         MealStatus(log)
     }
 }
 
 @Composable
 fun MealStatus(log: MealLog) {
+    val texts = LocalTexts.current
     val colors = MaterialTheme.colorScheme
-    if (log.complete) Text("الوجبة كاملة", color = colors.secondary, style = MaterialTheme.typography.titleSmall)
-    if (log.missing.isNotEmpty()) Text("ناقص: ${log.missing.joinToString("، ")}", color = colors.tertiary)
-    if (log.over.isNotEmpty()) Text("زيادة في: ${log.over.joinToString("، ")}", color = colors.tertiary)
+    if (log.complete) Text(texts.mealComplete, color = colors.secondary, style = MaterialTheme.typography.titleSmall)
+    if (log.missing.isNotEmpty()) Text(texts.missingLine(log), color = colors.tertiary)
+    if (log.over.isNotEmpty()) Text(texts.overLine(log), color = colors.tertiary)
 }
 
 @Composable
 private fun WaterCard(cups: Int, goal: Double, onAdd: (Int) -> Unit) {
+    val texts = LocalTexts.current
     val drunk = cups * CUP_LITERS
-    Section("المياه: ${liters(cups)} من ${goal.toString().removeSuffix(".0")} لتر") {
+    Section(texts.water(cups, goal)) {
         LinearProgressIndicator({
             (drunk / goal).toFloat().coerceIn(0f, 1f)
         }, Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.secondary)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilledTonalButton({ onAdd(1) }) { Text("+ كوباية (ربع لتر)") }
-            TextButton({ onAdd(-1) }, enabled = cups > 0) { Text("شيل واحدة") }
+            FilledTonalButton({ onAdd(1) }) { Text(texts.glassOfWater) }
+            TextButton({ onAdd(-1) }, enabled = cups > 0) { Text(texts.removeOne) }
         }
     }
 }
@@ -166,15 +167,16 @@ private fun WaterCard(cups: Int, goal: Double, onAdd: (Int) -> Unit) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ExtrasCard(extras: List<Extra>, onAdd: (ExtraKind) -> Unit, onRemove: (Extra) -> Unit) {
-    Section("حاجات تانية") {
+    val texts = LocalTexts.current
+    Section(texts.otherThings) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            ExtraKind.entries.forEach { kind -> OutlinedButton({ onAdd(kind) }) { Text("+ ${kind.label}") } }
+            ExtraKind.entries.forEach { kind -> OutlinedButton({ onAdd(kind) }) { Text("+ ${texts.extra(kind)}") } }
         }
         extras.forEach { extra ->
             Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                val name = listOf(extra.kind.label, extra.text).filter { it.isNotBlank() }.joinToString(": ")
-                Text("$name - ${timeText(extra.time)}", Modifier.weight(1f))
-                TextButton({ onRemove(extra) }) { Text("امسح") }
+                val name = listOf(texts.extra(extra.kind), extra.text).filter { it.isNotBlank() }.joinToString(": ")
+                Text("$name - ${texts.time(extra.time)}", Modifier.weight(1f))
+                TextButton({ onRemove(extra) }) { Text(texts.delete) }
             }
         }
     }
@@ -182,26 +184,28 @@ private fun ExtrasCard(extras: List<Extra>, onAdd: (ExtraKind) -> Unit, onRemove
 
 @Composable
 private fun ExtraDialog(kind: ExtraKind, onClose: () -> Unit, onSave: (String) -> Unit) {
+    val texts = LocalTexts.current
     var text by remember { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = onClose,
-        title = { Text(kind.label) },
-        text = { OutlinedTextField(text, { text = it }, label = { Text("أكلت أو شربت إيه؟") }) },
+        title = { Text(texts.extra(kind)) },
+        text = { OutlinedTextField(text, { text = it }, label = { Text(texts.whatWasIt) }) },
         confirmButton = {
-            Button({ onSave(text) }, enabled = text.isNotBlank() || kind == ExtraKind.SUGAR) { Text("سجّل") }
+            Button({ onSave(text) }, enabled = text.isNotBlank() || kind == ExtraKind.SUGAR) { Text(texts.log) }
         },
-        dismissButton = { TextButton(onClose) { Text("إلغاء") } },
+        dismissButton = { TextButton(onClose) { Text(texts.cancel) } },
     )
 }
 
 @Composable
 private fun WeightAndNote(model: AppViewModel, diary: Diary, date: LocalDate) {
+    val texts = LocalTexts.current
     val day = diary.day(date)
     var weight by remember(date) { mutableStateOf(day.weight?.toString().orEmpty()) }
     var note by remember(date) { mutableStateOf(day.note) }
     val number = weight.replace(',', '.').replace('٫', '.').toDoubleOrNull()
     val valid = number != null && number in 30.0..300.0
-    Section("الوزن والملاحظات") {
+    Section(texts.weightAndNotes) {
         OutlinedTextField(
             weight,
             {
@@ -210,7 +214,7 @@ private fun WeightAndNote(model: AppViewModel, diary: Diary, date: LocalDate) {
                 if (typed != null || it.isBlank()) model.changeDay(date) { d -> d.copy(weight = typed) }
             },
             Modifier.fillMaxWidth(),
-            label = { Text("الوزن بالكيلو (مرة في الأسبوع)") },
+            label = { Text(texts.weightLabel) },
             isError = weight.isNotBlank() && !valid,
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
@@ -222,7 +226,7 @@ private fun WeightAndNote(model: AppViewModel, diary: Diary, date: LocalDate) {
                 model.changeDay(date) { d -> d.copy(note = it) }
             },
             Modifier.fillMaxWidth(),
-            label = { Text("ملاحظة للدكتورة") },
+            label = { Text(texts.noteLabel) },
         )
     }
 }

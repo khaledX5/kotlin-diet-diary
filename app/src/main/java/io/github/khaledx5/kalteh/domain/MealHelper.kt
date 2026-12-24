@@ -16,9 +16,6 @@ fun slotStates(variant: Variant, picks: Picks) = variant.slots.map { slot ->
     SlotState(slot, slot.options.sumOf { it.points * (picked[it.id] ?: 0) })
 }
 
-fun missingText(state: SlotState): String =
-    if (state.slot.need == 1 || state.got == 0) state.slot.name else "${state.slot.name} (فاضل ${state.left})"
-
 /** Fills only what is missing, starting with what was eaten least in the last week. */
 fun suggest(diary: Diary, date: LocalDate, variant: Variant, picks: Picks, random: Random = Random.Default): Picks {
     val eaten = (0L..6L).flatMap { diary.day(date.minusDays(it)).meals.values }.flatMap { it.foods }
@@ -53,7 +50,8 @@ fun mealLog(meal: Meal, variant: Variant, picks: Picks, time: String, other: Str
         foods,
         other.trim(),
         ready,
-        missing = states.filter { it.left > 0 }.map(::missingText),
+        missing = states.filter { it.left > 0 }.map { it.slot.name },
         over = states.filter { it.over }.map { it.slot.name },
+        left = states.filter { it.left > 0 && it.got > 0 }.associate { it.slot.name to it.left },
     )
 }

@@ -25,6 +25,7 @@ import java.time.LocalDate
 
 @Composable
 fun ReportScreen(diary: Diary, date: LocalDate, today: LocalDate, onDate: (LocalDate) -> Unit) {
+    val texts = LocalTexts.current
     val context = LocalContext.current
     var kind by rememberSaveable { mutableStateOf(0) }
     val text = when (kind) {
@@ -34,16 +35,16 @@ fun ReportScreen(diary: Diary, date: LocalDate, today: LocalDate, onDate: (Local
     }
     Column(Modifier.fillMaxSize().padding(16.dp), Arrangement.spacedBy(12.dp)) {
         DateBar(date, today, onDate)
-        Choices(listOf("اليوم ده", "الأسبوع", "الأسبوع اللي قبله"), kind) { kind = it }
+        Choices(listOf(texts.thisDay, texts.week, texts.weekBefore), kind) { kind = it }
         Section(null, Modifier.weight(1f)) {
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) { Text(text.replace("*", "")) }
         }
         Button(
             {
                 val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
-                context.startActivity(Intent.createChooser(send, "ابعت التقرير للدكتورة"))
+                context.startActivity(Intent.createChooser(send, texts.shareReport))
             },
             Modifier.fillMaxWidth(),
-        ) { Text("شير التقرير مع الدكتورة") }
+        ) { Text(texts.shareReport) }
     }
 }

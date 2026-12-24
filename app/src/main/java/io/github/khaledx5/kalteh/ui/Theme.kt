@@ -1,6 +1,5 @@
 package io.github.khaledx5.kalteh.ui
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
@@ -9,6 +8,7 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.ExperimentalTextApi
@@ -20,8 +20,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import io.github.khaledx5.kalteh.R
+import io.github.khaledx5.kalteh.domain.Language
+import io.github.khaledx5.kalteh.domain.Texts
 
-private val light = lightColorScheme(
+private val lightColors = lightColorScheme(
     primary = Color(0xFFB83D24), onPrimary = Color.White,
     primaryContainer = Color(0xFFD3E3A6), onPrimaryContainer = Color(0xFF26331C),
     secondary = Color(0xFF3B6E31), onSecondary = Color.White,
@@ -35,7 +37,7 @@ private val light = lightColorScheme(
     surfaceContainerHighest = Color(0xFFEDF2DD), outline = Color(0xFF8A9871), outlineVariant = Color(0xFFC3D0A2),
 )
 
-private val dark = darkColorScheme(
+private val darkColors = darkColorScheme(
     primary = Color(0xFFFF9C80), onPrimary = Color(0xFF4F1306),
     primaryContainer = Color(0xFF45562A), onPrimaryContainer = Color(0xFFE3EBCB),
     secondary = Color(0xFFA5D08A), onSecondary = Color(0xFF16300F),
@@ -78,9 +80,12 @@ private val type = Typography().run {
     )
 }
 
+val LocalTexts = staticCompositionLocalOf { Texts.of(Language.ARABIC) }
+
 @Composable
-fun KaltEhTheme(content: @Composable () -> Unit) {
-    MaterialTheme(if (isSystemInDarkTheme()) dark else light, shapes, type) {
-        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl, content = content)
+fun KaltEhTheme(dark: Boolean, texts: Texts, content: @Composable () -> Unit) {
+    val direction = if (texts.language == Language.ARABIC) LayoutDirection.Rtl else LayoutDirection.Ltr
+    MaterialTheme(if (dark) darkColors else lightColors, shapes, type) {
+        CompositionLocalProvider(LocalLayoutDirection provides direction, LocalTexts provides texts, content = content)
     }
 }

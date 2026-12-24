@@ -22,7 +22,8 @@ private fun one(id: String, name: String, vararg options: Food) = Slot(id, name,
 private val breakfast = Meal(
     "breakfast",
     "الفطار",
-    "2:30 - 3",
+    "14:30",
+    "15:00",
     listOf(
         Variant(
             "main",
@@ -45,7 +46,8 @@ private val breakfast = Meal(
 private val lunch = Meal(
     "lunch",
     "الغدا",
-    "8 - 8:30",
+    "20:00",
+    "20:30",
     listOf(
         Variant(
             "main",
@@ -62,10 +64,10 @@ private val lunch = Meal(
                     food("bread-big", "عيش بلدي كبير", "رغيف ونص"),
                     food("koshary", "كشري مصري", "25 - 30 م.ك"),
                     food("koshary-yellow", "كشري أصفر", "16 م.ك"),
-                    food("pizza", "صواني: بيتزا", "2").copy(pending = true),
-                    food("roqaq", "صواني: رقاق", "2").copy(pending = true),
-                    food("goulash", "صواني: جلاش", "3").copy(pending = true),
-                    food("samosa", "صواني: سمبوسة", "4").copy(pending = true),
+                    food("pizza", "صواني: بيتزا", "6 لارج أو 1 وسط كاملة"),
+                    food("roqaq", "صواني: رقاق", "6 قطع"),
+                    food("goulash", "صواني: جلاش", "9 قطع"),
+                    food("samosa", "صواني: سمبوسة", "12 قطعة"),
                 ),
                 one(
                     "protein",
@@ -109,7 +111,8 @@ private val lunch = Meal(
 private val dinner = Meal(
     "dinner",
     "العشا",
-    "12 - 1",
+    "00:00",
+    "01:00",
     listOf(
         Variant(
             "bread",

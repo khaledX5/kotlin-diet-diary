@@ -1,13 +1,25 @@
 package io.github.khaledx5.kalteh.domain
 
+import java.time.LocalTime
 import kotlinx.serialization.Serializable
 
 /** The doctor's sheet as data, so a new sheet changes the app without a new build. */
 @Serializable
-data class Plan(val meals: List<Meal>, val rules: Rules = Rules())
+data class Plan(val meals: List<Meal>, val rules: Rules = Rules()) {
+    fun withMealTime(mealId: String, start: LocalTime, end: LocalTime) = copy(
+        meals = meals.map { if (it.id == mealId) it.copy(start = start.toString(), end = end.toString()) else it },
+    )
+}
 
 @Serializable
-data class Meal(val id: String, val name: String, val time: String, val variants: List<Variant>)
+data class Meal(
+    val id: String,
+    val name: String,
+    /** When to eat it, as 24-hour times. The end may be after midnight. */
+    val start: String = "",
+    val end: String = "",
+    val variants: List<Variant>,
+)
 
 /** One way to eat the meal, such as dinner "when hungry". */
 @Serializable

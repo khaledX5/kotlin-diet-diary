@@ -40,7 +40,6 @@ import io.github.khaledx5.kalteh.domain.SlotState
 import io.github.khaledx5.kalteh.domain.mealLog
 import io.github.khaledx5.kalteh.domain.slotStates
 import io.github.khaledx5.kalteh.domain.suggest
-import io.github.khaledx5.kalteh.domain.timeText
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -54,6 +53,7 @@ private fun at(date: LocalDate, time: LocalTime): LocalDateTime =
 
 @Composable
 fun MealScreen(model: AppViewModel, diary: Diary, date: LocalDate, meal: Meal, onDone: () -> Unit) {
+    val texts = LocalTexts.current
     val saved = diary.day(date).meals[meal.id]
     var variant by remember {
         mutableStateOf(meal.variants.find { it.id == saved?.variantId } ?: meal.variants.first())
@@ -73,18 +73,18 @@ fun MealScreen(model: AppViewModel, diary: Diary, date: LocalDate, meal: Meal, o
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                Text(meal.name, style = MaterialTheme.typography.headlineMedium)
-                TextButton(onDone) { Text("رجوع") }
+                Text(texts.plan(meal.name), style = MaterialTheme.typography.headlineMedium)
+                TextButton(onDone) { Text(texts.back) }
             }
             if (meal.variants.size > 1) {
-                Choices(meal.variants.map { it.name }, meal.variants.indexOf(variant)) {
+                Choices(meal.variants.map { texts.plan(it.name) }, meal.variants.indexOf(variant)) {
                     variant = meal.variants[it]
                     own = emptyMap()
                     picks = emptyMap()
                 }
             }
             FilledTonalButton({ picks = suggest(diary, date, variant, own) }, Modifier.fillMaxWidth()) {
-                Text(if (picks == own) "اقترح عليّا" else "اقتراح تاني")
+                Text(if (picks == own) texts.suggest else texts.suggestAgain)
             }
             slotStates(variant, picks).forEach { state ->
                 SlotPicker(state, picks[state.slot.id].orEmpty()) { foodId, count ->
@@ -92,26 +92,26 @@ fun MealScreen(model: AppViewModel, diary: Diary, date: LocalDate, meal: Meal, o
                     own = own + (state.slot.id to picks.getValue(state.slot.id))
                 }
             }
-            Section("تفاصيل") {
+            Section(texts.details) {
                 OutlinedTextField(
                     other,
                     { other = it },
                     Modifier.fillMaxWidth(),
-                    label = { Text("أكلت حاجة بره النظام؟") },
+                    label = { Text(texts.ateOffPlan) },
                 )
                 Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                    Text("أكل جاهز أو مقلي")
+                    Text(texts.readyFood)
                     Switch(ready, { ready = it })
                 }
                 Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                    Text("المعاد: ${timeText(shownTime.toString())}")
-                    TextButton({ askTime = true }) { Text("غيّر المعاد") }
+                    Text(texts.at(shownTime.toString()))
+                    TextButton({ askTime = true }) { Text(texts.changeTime) }
                 }
                 if (saved != null) {
                     TextButton({
                         model.changeDay(date) { it.copy(meals = it.meals - meal.id) }
                         onDone()
-                    }) { Text("امسح تسجيل الوجبة", color = MaterialTheme.colorScheme.tertiary) }
+                    }) { Text(texts.deleteMeal, color = MaterialTheme.colorScheme.tertiary) }
                 }
             }
         }
@@ -125,7 +125,7 @@ fun MealScreen(model: AppViewModel, diary: Diary, date: LocalDate, meal: Meal, o
                     },
                     Modifier.fillMaxWidth(),
                     enabled = draft.foods.isNotEmpty() || draft.other.isNotBlank(),
-                ) { Text("احفظ الوجبة") }
+                ) { Text(texts.saveMeal) }
             }
         }
     }
@@ -148,17 +148,18 @@ fun Choices(names: List<String>, selected: Int, onPick: (Int) -> Unit) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun SlotPicker(state: SlotState, picked: Map<String, Int>, onCount: (String, Int) -> Unit) {
+    val texts = LocalTexts.current
     val slot = state.slot
     val hint = when {
-        state.over -> "زيادة عن المطلوب"
-        state.left == 0 -> "تمام ✅"
-        slot.need == 1 -> "اختار واحد"
-        slot.options.any { it.points == slot.need } -> "اختار واحد، أو كمّل ${state.left}"
-        else -> "فاضل ${state.left} من ${slot.need}"
+        state.over -> texts.tooMuch
+        state.left == 0 -> texts.done
+        slot.need == 1 -> texts.pickOne
+        slot.options.any { it.points == slot.need } -> texts.pickOneOrFill(state.left)
+        else -> texts.leftOf(state.left, slot.need)
     }
     Section(null) {
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
-            Text(slot.name, style = MaterialTheme.typography.titleMedium)
+            Text(texts.plan(slot.name), style = MaterialTheme.typography.titleMedium)
             Text(
                 hint,
                 color = with(MaterialTheme.colorScheme) { if (state.over) tertiary else onSurfaceVariant },
@@ -172,9 +173,9 @@ private fun SlotPicker(state: SlotState, picked: Map<String, Int>, onCount: (Str
                     { onCount(food.id, if (count > 0) 0 else 1) },
                     {
                         Column(Modifier.padding(vertical = 4.dp)) {
-                            Text(food.name)
+                            Text(texts.plan(food.name))
                             Text(
-                                food.amount + if (food.pending) " • مستني الدكتورة" else "",
+                                texts.plan(food.amount) + if (food.pending) texts.waitsForDoctor else "",
                                 style = MaterialTheme.typography.bodySmall,
                             )
                         }
@@ -193,12 +194,13 @@ private fun SlotPicker(state: SlotState, picked: Map<String, Int>, onCount: (Str
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun TimeDialog(start: LocalTime, onClose: () -> Unit, onPick: (LocalTime) -> Unit) {
+    val texts = LocalTexts.current
     val state = rememberTimePickerState(start.hour, start.minute, is24Hour = false)
     AlertDialog(
         onDismissRequest = onClose,
-        title = { Text("أكلت الساعة كام؟") },
+        title = { Text(texts.whenEaten) },
         text = { TimeInput(state) },
-        confirmButton = { Button({ onPick(LocalTime.of(state.hour, state.minute)) }) { Text("تمام") } },
-        dismissButton = { TextButton(onClose) { Text("إلغاء") } },
+        confirmButton = { Button({ onPick(LocalTime.of(state.hour, state.minute)) }) { Text(texts.ok) } },
+        dismissButton = { TextButton(onClose) { Text(texts.cancel) } },
     )
 }

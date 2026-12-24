@@ -21,17 +21,13 @@ data class MealLog(
     val ready: Boolean = false,
     val missing: List<String> = emptyList(),
     val over: List<String> = emptyList(),
+    /** Points still missing in a part that was only started, by its name. */
+    val left: Map<String, Int> = emptyMap(),
 ) {
     val complete get() = missing.isEmpty() && over.isEmpty() && other.isBlank()
 }
 
-enum class ExtraKind(val label: String) {
-    SUPERMARKET(
-        "سوبر ماركت",
-    ),
-    SUGAR("معلقة سكر أو عسل"),
-    OTHER("حاجة بره النظام"),
-}
+enum class ExtraKind { SUPERMARKET, SUGAR, OTHER }
 
 @Serializable
 data class Extra(val kind: ExtraKind, val text: String, val time: String)
@@ -52,6 +48,8 @@ data class Diary(
     val planDate: String? = null,
     val days: Map<String, DayLog> = emptyMap(),
     val checkupDay: DayOfWeek? = null,
+    val settings: Settings = Settings(),
+    val schema: Int = 0,
 ) {
     fun day(date: LocalDate) = days[date.toString()] ?: DayLog()
 
@@ -67,6 +65,8 @@ data class Diary(
     fun isDayBeforeCheckup(date: LocalDate) = checkupDay != null && date.plusDays(1).dayOfWeek == checkupDay
 }
 
+val Diary.texts get() = Texts.of(settings.language)
+
 const val CUP_LITERS = 0.25
 private const val DAY_STARTS_AT_HOUR = 5L
 
@@ -75,23 +75,24 @@ fun diaryDate(now: LocalDateTime): LocalDate = now.minusHours(DAY_STARTS_AT_HOUR
 
 /** What the sheet's rules say about [date] right now. */
 fun warnings(diary: Diary, date: LocalDate): List<String> {
+    val texts = diary.texts
     val rules = diary.plan.rules
     val day = diary.day(date)
     val times = day.meals.values.sortedBy { it.time }
     val gaps = times.zipWithNext().mapNotNull { (a, b) ->
         val gap = Duration.between(LocalDateTime.parse(a.time), LocalDateTime.parse(b.time)).toMinutes()
-        "بين ${a.mealName} و${b.mealName} أقل من ${rules.minHoursBetweenMeals} ساعات"
+        texts.gapTooShort(a, b, rules.minHoursBetweenMeals)
             .takeIf { gap < rules.minHoursBetweenMeals * 60 }
     }
     val market = day.extras.count { it.kind == ExtraKind.SUPERMARKET }
     val sugar = day.extras.count { it.kind == ExtraKind.SUGAR }
     val ready = diary.week(date).filter { it <= date }.sumOf { d -> diary.day(d).meals.values.count { it.ready } }
     return gaps + listOfNotNull(
-        "بكرة المتابعة: النهارده من غير سوبر ماركت".takeIf { diary.isDayBeforeCheckup(date) },
-        "السوبر ماركت ${rules.supermarketPerDay} بس في اليوم".takeIf { market > rules.supermarketPerDay },
-        "السكر والعسل ${rules.sugarSpoonsPerDay} م.ص بس في اليوم".takeIf { sugar > rules.sugarSpoonsPerDay },
-        "الجاهز والمقلي وصل $ready من ${rules.readyMealsPerWeek} الأسبوع ده".takeIf {
-            ready >= rules.readyMealsPerWeek
+        texts.checkupTomorrow.takeIf { diary.isDayBeforeCheckup(date) },
+        texts.marketLimit(rules.supermarketPerDay).takeIf { market > rules.supermarketPerDay },
+        texts.sugarLimit(rules.sugarSpoonsPerDay).takeIf { sugar > rules.sugarSpoonsPerDay },
+        texts.readyLimit(ready, rules.readyMealsPerWeek).takeIf {
+            ready > 0 && ready >= rules.readyMealsPerWeek
         },
     )
 }
