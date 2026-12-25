@@ -259,6 +259,15 @@ class Texts(val language: Language) {
 
     fun slept(minutes: Int) = t("النوم: ${duration(minutes)}", "Sleep: ${duration(minutes)}")
 
+    /** The whole of it, then when each stretch began and ended. */
+    fun sleepLine(sleeps: List<Sleep>): String {
+        val stretches = sleeps.joinToString(comma) {
+            val (from, to) = listOf(it.from, it.to).map { time -> clock(LocalTime.parse(time)) }
+            t("من $from لحد $to", "$from to $to")
+        }
+        return slept(sleeps.sumOf { it.minutes }) + " ($stretches)"
+    }
+
     fun weighEvery(every: WeighEvery) = when (every) {
         WeighEvery.DAY -> t("كل يوم", "Every day")
         WeighEvery.WEEK -> t("كل أسبوع", "Every week")
@@ -469,8 +478,7 @@ class Texts(val language: Language) {
 
     fun weight(kg: Double) = t("الوزن: $kg كجم", "Weight: $kg kg")
 
-    fun weightChange(first: Double, last: Double) =
-        t("الوزن: من $first لـ $last كجم", "Weight: from $first to $last kg")
+    fun lastWeight(kg: Double) = t("آخر وزن مسجل: $kg كجم", "Last logged weight: $kg kg")
 
     fun note(text: String) = t("ملاحظة: $text", "Note: $text")
 
@@ -485,9 +493,6 @@ class Texts(val language: Language) {
     fun completeMeals(count: Int, all: Int) = t("وجبات كاملة: $count من $all", "Complete meals: $count of $all")
 
     fun loggedMeals(count: Int) = t("وجبات متسجلة: $count", "Logged meals: $count")
-
-    fun goodWaterDays(count: Int, all: Int) =
-        t("أيام المياه المظبوطة: $count من $all", "Days with enough water: $count of $all")
 
     fun count(name: String, count: Int) = "$name: $count"
 

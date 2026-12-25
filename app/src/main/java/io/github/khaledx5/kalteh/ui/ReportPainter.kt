@@ -121,8 +121,7 @@ class ReportPainter(private val context: Context, private val texts: Texts) {
             buildList {
                 addAll(text(day.title, 40f, INK, bold = true, keepsNext = true))
                 day.entries.forEach { addAll(entry(it)) }
-                val totals = day.totals.joinToString("   |   ")
-                if (totals.isNotEmpty()) addAll(text(totals, 34f, GREEN, bold = true))
+                day.totals.forEach { addAll(text(it, 34f, GREEN, bold = true)) }
                 day.note?.let { addAll(text(it, 32f, INK)) }
             }
         }
@@ -131,7 +130,13 @@ class ReportPainter(private val context: Context, private val texts: Texts) {
 
     private fun entry(entry: ReportEntry): List<Strip> {
         val images = pieces(entry.log)
-        val title = layout(entry.title, 36f, INK, true, inner - DOT_SPACE - images.size * PICTURE)
+        val title = layout(
+            entry.title,
+            36f,
+            if (entry.offPlan) RED else INK,
+            true,
+            inner - DOT_SPACE - images.size * PICTURE,
+        )
         val height = maxOf(title.height, PICTURE) + ENTRY_GAP
         val head = Strip(height, keepsNext = entry.details.isNotEmpty()) { canvas, top ->
             val middle = top + (height + ENTRY_GAP) / 2
@@ -145,7 +150,9 @@ class ReportPainter(private val context: Context, private val texts: Texts) {
                 canvas.drawBitmap(picture(image), null, box, smooth)
             }
         }
-        val lines = entry.details.flatMap { text(it, 32f, SOFT_INK, indent = DOT_SPACE) }
+        val lines = entry.details.flatMap {
+            text(it.text, 32f, if (it.offPlan) RED else SOFT_INK, bold = it.offPlan, indent = DOT_SPACE)
+        }
         return listOf(head) + lines
     }
 

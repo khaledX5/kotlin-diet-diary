@@ -6,6 +6,7 @@ import io.github.khaledx5.kalteh.domain.Extra
 import io.github.khaledx5.kalteh.domain.ExtraKind
 import io.github.khaledx5.kalteh.domain.Language
 import io.github.khaledx5.kalteh.domain.Settings
+import io.github.khaledx5.kalteh.domain.Sleep
 import io.github.khaledx5.kalteh.domain.Texts
 import io.github.khaledx5.kalteh.domain.ThemeMode
 import io.github.khaledx5.kalteh.domain.defaultPlan
@@ -51,6 +52,7 @@ class SettingsTest {
             meals = mapOf("breakfast" to log(0, "2026-12-24T14:30", true), "lunch" to log(1, "2026-12-24T16:00", true)),
             extras = List(2) { Extra(ExtraKind.SUPERMARKET, "chips", "2026-12-24T18:00") },
             weight = 80.5,
+            sleep = listOf(Sleep("23:30", "07:00")),
         )
         val diary = Diary(checkupDay = DayOfWeek.FRIDAY, settings = Settings(language = Language.ENGLISH))
             .withDay(date) { day }

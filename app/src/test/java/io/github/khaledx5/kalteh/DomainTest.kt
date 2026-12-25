@@ -108,7 +108,7 @@ class DomainTest {
             DayLog(mapOf("breakfast" to full), waterCups = 8, weight = 90.5)
         }
         val text = report(diary, diary.week(date).first(), diary.week(date).last(), date).text()
-        assertTrue("وجبات كاملة: 1 من 3" in text)
+        assertTrue("وجبات متسجلة: 1" in text)
         assertTrue("2:30" in text && "2 لتر" in text && "90.5" in text)
         assertEquals(1, Regex("📅").findAll(text).count())
     }

@@ -19,11 +19,14 @@ data class Hours(val from: LocalTime, val to: LocalTime) {
 
 enum class EntryState { COMPLETE, PARTIAL, NOT_LOGGED, EXTRA }
 
+/** What is [offPlan] stands out in red wherever the report is shown. */
+data class ReportLine(val text: String, val offPlan: Boolean = false)
+
 data class ReportEntry(
     val name: String,
     val time: String?,
     val state: EntryState,
-    val lines: List<String>,
+    val lines: List<ReportLine>,
     val log: MealLog? = null,
 ) {
     private val isShort get() = state == EntryState.NOT_LOGGED || state == EntryState.EXTRA
@@ -31,10 +34,11 @@ data class ReportEntry(
     /** What fits in the title is said there, so a missed meal or a snack takes one line. */
     val title: String
         get() = when (state) {
-            EntryState.NOT_LOGGED -> "$name - ${lines.joinToString()}"
-            EntryState.EXTRA -> (listOf(name) + lines).joinToString(": ") + " - $time"
+            EntryState.NOT_LOGGED -> "$name - ${lines.joinToString { it.text }}"
+            EntryState.EXTRA -> (listOf(name) + lines.map { it.text }).joinToString(": ") + " - $time"
             else -> "$name - $time"
         }
+    val offPlan get() = state == EntryState.EXTRA
     val details get() = if (isShort) emptyList() else lines
 }
 
@@ -48,11 +52,10 @@ private fun mealEntry(texts: Texts, log: MealLog) = ReportEntry(
     texts.time(log.time),
     if (log.complete) EntryState.COMPLETE else EntryState.PARTIAL,
     listOfNotNull(
-        texts.foods(log).ifBlank { null },
-        log.other.ifBlank { null }?.let(texts::offPlanLine),
-        texts.readyTag.takeIf { log.ready },
-        log.takeIf { it.missing.isNotEmpty() }?.let(texts::missingLine),
-        log.takeIf { it.over.isNotEmpty() }?.let(texts::overLine),
+        texts.foods(log).ifBlank { null }?.let { ReportLine(it) },
+        log.other.ifBlank { null }?.let { ReportLine(texts.offPlanLine(it), offPlan = true) },
+        texts.readyTag.takeIf { log.ready }?.let { ReportLine(it) },
+        log.takeIf { it.over.isNotEmpty() }?.let { ReportLine(texts.overLine(it)) },
     ),
     log,
 )
@@ -68,7 +71,7 @@ private fun reportDay(diary: Diary, date: LocalDate, hours: Hours?): ReportDay {
             log != null -> mealEntry(texts, log).takeIf { hours.covers(log.time) }
 
             hours == null || LocalTime.parse(meal.start) in hours ->
-                ReportEntry(texts.plan(meal.name), null, EntryState.NOT_LOGGED, listOf(texts.notLogged))
+                ReportEntry(texts.plan(meal.name), null, EntryState.NOT_LOGGED, listOf(ReportLine(texts.notLogged)))
 
             else -> null
         }
@@ -77,12 +80,13 @@ private fun reportDay(diary: Diary, date: LocalDate, hours: Hours?): ReportDay {
     val fromOlderPlan = day.meals.filterKeys { it !in planIds }.values
         .filter { hours.covers(it.time) }.map { mealEntry(texts, it) }
     val extras = day.extras.filter { hours.covers(it.time) }.map {
-        val text = listOf(it.text).filter(String::isNotBlank)
+        val text = listOf(it.text).filter(String::isNotBlank).map { line -> ReportLine(line) }
         ReportEntry(texts.extra(it.kind), texts.time(it.time), EntryState.EXTRA, text)
     }
-    // Water, weight and the note belong to the whole day, so a part of it cannot claim them.
+    // Water, sleep, weight and the note belong to the whole day, so a part of it cannot claim them.
     val totals = listOfNotNull(
         texts.waterTotal(day.waterCups),
+        day.sleep.takeIf { it.isNotEmpty() }?.let(texts::sleepLine),
         day.weight?.let(texts::weight),
     ).takeIf { hours == null }.orEmpty()
     val note = day.note.takeIf { it.isNotBlank() && hours == null }?.let(texts::note)
@@ -92,22 +96,14 @@ private fun reportDay(diary: Diary, date: LocalDate, hours: Hours?): ReportDay {
 private fun summary(diary: Diary, dates: List<LocalDate>, reportDays: List<ReportDay>, hours: Hours?): List<String> {
     val texts = diary.texts
     val days = dates.map(diary::day)
-    val meals = reportDays.flatMap { it.entries }.filter { it.state != EntryState.EXTRA }
-    val logs = meals.mapNotNull { it.log }
+    val logs = reportDays.flatMap { it.entries }.mapNotNull { it.log }
     val market = days.flatMap { it.extras }.count { it.kind == ExtraKind.SUPERMARKET && hours.covers(it.time) }
-    val weights = days.mapNotNull { it.weight }.takeIf { hours == null }.orEmpty()
-    val goodWaterDays = days.count { it.waterCups * CUP_LITERS >= diary.plan.rules.waterLiters }
+    val lastWeight = days.mapNotNull { it.weight }.lastOrNull().takeIf { hours == null }
     return listOfNotNull(
-        texts.completeMeals(logs.count { it.complete }, meals.size),
         texts.loggedMeals(logs.size),
-        texts.goodWaterDays(goodWaterDays, dates.size).takeIf { hours == null },
         texts.count(texts.readyTag, logs.count { it.ready }),
         texts.count(texts.extra(ExtraKind.SUPERMARKET), market),
-        when (weights.size) {
-            0 -> null
-            1 -> texts.weight(weights.first())
-            else -> texts.weightChange(weights.first(), weights.last())
-        },
+        lastWeight?.let(texts::lastWeight),
     )
 }
 
@@ -123,10 +119,18 @@ fun report(diary: Diary, from: LocalDate, to: LocalDate, today: LocalDate, hours
     return Report(texts.rangeTitle(dates.first(), dates.last()), hoursText, summary(diary, dates, days, hours), days)
 }
 
+/** Copied text has no colors, so a red mark stands for the red. */
+private const val RED_MARK = "🔴 "
+
 private fun ReportEntry.text(): String = when (state) {
-    EntryState.EXTRA -> title
+    EntryState.EXTRA -> RED_MARK + title
+
     EntryState.NOT_LOGGED -> title.replaceFirst(name, "*$name*")
-    else -> (listOf("*$title*" + if (state == EntryState.COMPLETE) " ✅" else "") + details).joinToString("\n")
+
+    else -> (
+        listOf("*$title*" + if (state == EntryState.COMPLETE) " ✅" else "") +
+            details.map { if (it.offPlan) RED_MARK + it.text else it.text }
+        ).joinToString("\n")
 }
 
 /** The stars make a chat app show the word in bold. */

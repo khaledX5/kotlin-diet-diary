@@ -28,6 +28,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import io.github.khaledx5.kalteh.domain.Diary
@@ -135,9 +136,14 @@ fun DayCard(day: ReportDay) = Section(day.title) {
 
 @Composable
 private fun EntryText(entry: ReportEntry) = Column {
+    val colors = MaterialTheme.colorScheme
     val done = if (entry.state == EntryState.COMPLETE) " ✅" else ""
-    Text(entry.title + done, style = MaterialTheme.typography.titleSmall)
-    entry.details.forEach { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+    Text(
+        entry.title + done,
+        color = if (entry.offPlan) colors.error else Color.Unspecified,
+        style = MaterialTheme.typography.titleSmall,
+    )
+    entry.details.forEach { Text(it.text, color = if (it.offPlan) colors.error else colors.onSurfaceVariant) }
 }
 
 @Composable
