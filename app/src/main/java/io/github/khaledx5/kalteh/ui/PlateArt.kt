@@ -5,9 +5,11 @@ import io.github.khaledx5.kalteh.R
 import io.github.khaledx5.kalteh.domain.EatenFood
 import io.github.khaledx5.kalteh.domain.FoodArt
 import io.github.khaledx5.kalteh.domain.MealLog
+import io.github.khaledx5.kalteh.domain.Variant
 import io.github.khaledx5.kalteh.domain.artFor
 
 private const val MAX_PIECES = 4
+private const val TITLE_PIECES = 3
 
 private val byFood = mapOf(
     "egg" to R.drawable.food_egg, "eggs" to R.drawable.food_egg,
@@ -53,9 +55,20 @@ private fun drawableOf(art: FoodArt): Int = when (art) {
 }
 
 @DrawableRes
-private fun artOf(food: EatenFood): Int =
-    (food.art ?: artFor(food.name).takeIf { food.foodId !in byFood })?.let(::drawableOf)
-        ?: byFood[food.foodId] ?: bySlot[food.slotId] ?: R.drawable.food_leaf
+private fun artOf(foodId: String, name: String, slotId: String, art: FoodArt?): Int =
+    (art ?: artFor(name).takeIf { foodId !in byFood })?.let(::drawableOf)
+        ?: byFood[foodId] ?: bySlot[slotId] ?: R.drawable.food_leaf
+
+private fun artOf(food: EatenFood) = artOf(food.foodId, food.name, food.slotId, food.art)
 
 /** The pictures of what was really logged: a half-logged meal leaves its part of the plate half empty. */
 fun pieces(log: MealLog?): List<Int> = log?.foods.orEmpty().map(::artOf).distinct().take(MAX_PIECES)
+
+/** A few pictures for the title of a meal: what is [eaten] first, then a food from each part in turn. */
+fun titleArt(variant: Variant?, eaten: List<EatenFood> = emptyList()): List<Int> {
+    val parts = variant?.slots.orEmpty().map { slot ->
+        slot.options.map { artOf(it.id, it.name, slot.id, it.art) }.distinct()
+    }
+    val inTurn = (0 until (parts.maxOfOrNull { it.size } ?: 0)).flatMap { i -> parts.mapNotNull { it.getOrNull(i) } }
+    return (eaten.map(::artOf) + inTurn).distinct().take(TITLE_PIECES)
+}

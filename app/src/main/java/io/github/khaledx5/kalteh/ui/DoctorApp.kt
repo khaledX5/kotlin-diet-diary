@@ -10,13 +10,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -167,8 +165,8 @@ private fun DaysDialog(client: Client, days: Incoming.Days, onClose: () -> Unit,
                 }
             }
         },
-        confirmButton = { Button(onAdd) { Text(words.add) } },
-        dismissButton = { TextButton(onClose) { Text(texts.cancel) } },
+        confirmButton = { MainButton(onAdd) { Text(words.add) } },
+        dismissButton = { QuietButton(onClose) { Text(texts.cancel) } },
     )
 }
 
@@ -195,5 +193,6 @@ private fun DoctorSettings(model: AppViewModel, diary: Diary, practice: Practice
         }
         AccountSection(model)
         AppSections(diary.settings) { edit -> model.change { it.copy(settings = edit(it.settings)) } }
+        AboutSection()
     }
 }

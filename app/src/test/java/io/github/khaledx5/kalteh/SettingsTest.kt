@@ -34,8 +34,9 @@ class SettingsTest {
     private val arabicLetter = Regex("[ء-ي]")
     private val foods = defaultPlan.meals.flatMap { it.variants }.flatMap { it.slots }.flatMap { it.options }
 
-    private fun log(meal: Int, time: String, ready: Boolean = false) =
-        defaultPlan.meals[meal].let { mealLog(it, it.variants[0], mapOf("alt" to mapOf("egg" to 1)), time, "", ready) }
+    private fun log(meal: Int, time: String, ready: Boolean = false) = defaultPlan.meals[meal].let {
+        mealLog(it, it.variants[0], mapOf("alt" to mapOf("egg" to 1.0)), time, "", ready)
+    }
 
     @Test
     fun `every word of the built-in plan has an english one`() {
@@ -44,6 +45,14 @@ class SettingsTest {
         val words = defaultPlan.meals.map { it.name } + variants + slots + foods.flatMap { listOf(it.name, it.amount) }
         assertEquals(emptyList<String>(), words.filter { arabicLetter in english.plan(it) })
         assertEquals("أكلة جديدة", english.plan("أكلة جديدة"))
+    }
+
+    @Test
+    fun `the day is named apart from its date`() {
+        val wednesday = LocalDate.of(2026, 12, 23)
+        val (arabic, english) = listOf(Language.ARABIC, Language.ENGLISH).map(Texts::of)
+        assertEquals("الأربعاء" to "23 ديسمبر", arabic.dayName(wednesday) to arabic.dayAndMonth(wednesday))
+        assertEquals("Wednesday" to "23 December", english.dayName(wednesday) to english.dayAndMonth(wednesday))
     }
 
     @Test

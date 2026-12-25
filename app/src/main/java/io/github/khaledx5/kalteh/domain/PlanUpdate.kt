@@ -44,7 +44,7 @@ fun updatePrompt(plan: Plan): String = """
 - امسح الصنف اللي مش موجود في الورقة، وماتضيفش حاجة من عندك.
 $answerRules
 
-""".trimStart() + planJson.encodeToString(Plan.serializer(), plan)
+""".trimStart() + planJson.encodeToString(Plan.serializer(), plan.imported())
 
 private val examplePlan = Plan(
     listOf(
@@ -129,7 +129,7 @@ fun parsePlan(answer: String, texts: Texts): Result<Plan> {
     val to = answer.lastIndexOf('}')
     if (from < 0 || to < from) return failure(texts.noPlanInAnswer)
     val plan = decoded(Plan.serializer(), answer.substring(from, to + 1)) ?: return failure(texts.brokenAnswer)
-    return checkedPlan(plan, texts)
+    return checkedPlan(plan, texts).map { it.imported() }
 }
 
 /** A plan that starts from a photo and not from the plan before it. */

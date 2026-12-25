@@ -11,15 +11,12 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -28,6 +25,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import io.github.khaledx5.kalteh.R
 import io.github.khaledx5.kalteh.domain.CUP_LITERS
 import io.github.khaledx5.kalteh.domain.DayLog
 import io.github.khaledx5.kalteh.domain.Diary
@@ -48,12 +46,9 @@ import java.time.LocalTime
 fun DateBar(date: LocalDate, today: LocalDate, onDate: (LocalDate) -> Unit) {
     val texts = LocalTexts.current
     Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-        TextButton({ onDate(date.minusDays(1)) }) { Text(texts.dayBefore) }
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(if (date == today) texts.today else texts.day(date), style = MaterialTheme.typography.headlineSmall)
-            if (date == today) Text(texts.day(date), color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        TextButton({ onDate(date.plusDays(1)) }, enabled = date < today) { Text(texts.dayAfter) }
+        StickerButton(texts.dayBefore, Towards.START) { onDate(date.minusDays(1)) }
+        DaySticker(date, today, Modifier.weight(1f))
+        StickerButton(texts.dayAfter, Towards.END, enabled = date < today) { onDate(date.plusDays(1)) }
     }
 }
 
@@ -125,7 +120,7 @@ private fun NoPlanCard(onPlan: () -> Unit) {
     val texts = LocalTexts.current
     Section(texts.noPlanYet) {
         Text(texts.noPlanHint)
-        Button(onPlan, Modifier.fillMaxWidth()) { Text(texts.addPlan) }
+        MainButton(onPlan, Modifier.fillMaxWidth()) { Text(texts.addPlan) }
     }
 }
 
@@ -160,8 +155,9 @@ private fun OutsidePlanCard(meals: Map<String, MealLog>, onDelete: (String) -> U
                 Column(Modifier.weight(1f)) {
                     Text("${texts.plan(log.mealName)} - ${texts.time(log.time)}")
                     Text(texts.foods(log), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    MealNotes(log)
                 }
-                TextButton({ onDelete(id) }) { Text(texts.delete) }
+                QuietButton({ onDelete(id) }, isDanger = true) { Text(texts.delete) }
             }
         }
     }
@@ -176,11 +172,12 @@ private fun OwnMealsCard(day: DayLog, onMeal: (String) -> Unit) {
                 Column(Modifier.weight(1f)) {
                     Text("${log.mealName} - ${texts.time(log.time)}", style = MaterialTheme.typography.titleMedium)
                     Text(texts.foods(log))
+                    MealNotes(log)
                 }
-                TextButton({ onMeal(id) }) { Text(texts.edit) }
+                QuietButton({ onMeal(id) }, icon = R.drawable.ic_edit) { Text(texts.edit) }
             }
         }
-        OutlinedButton({ onMeal(ownMealId(newId())) }) { Text(texts.addMeal) }
+        LineButton({ onMeal(ownMealId(newId())) }, icon = R.drawable.ic_add) { Text(texts.addMeal) }
     }
 }
 
@@ -193,12 +190,20 @@ private fun MealCard(meal: Meal, log: MealLog, onOpen: () -> Unit) {
                 Text(texts.plan(meal.name), style = MaterialTheme.typography.titleLarge)
                 Text(texts.eatenAt(log), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            OutlinedButton(onOpen) { Text(texts.edit) }
+            if (log.complete) StickerArt(R.drawable.sticker_star, 48.dp, Modifier.padding(horizontal = 10.dp))
+            LineButton(onOpen, icon = R.drawable.ic_edit) { Text(texts.edit) }
         }
         if (log.foods.isNotEmpty()) Text(texts.foods(log))
+        MealNotes(log)
         if (log.other.isNotBlank()) Text(texts.offPlanLine(log.other))
         MealStatus(log)
     }
+}
+
+@Composable
+private fun MealNotes(log: MealLog) {
+    val texts = LocalTexts.current
+    log.notes.forEach { Text(texts.note(it), color = MaterialTheme.colorScheme.onSurfaceVariant) }
 }
 
 @Composable
@@ -214,7 +219,7 @@ fun MealStatus(log: MealLog) {
 private fun WaterCard(cups: Int, goal: Double, onAdd: (Int) -> Unit) {
     val texts = LocalTexts.current
     val drunk = cups * CUP_LITERS
-    Section(texts.water(cups, goal)) {
+    Section(texts.water(cups, goal), sticker = { WaterGlass((drunk / goal).toFloat()) }) {
         LinearProgressIndicator({
             (drunk / goal).toFloat().coerceIn(0f, 1f)
         }, Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.secondary)
@@ -225,7 +230,7 @@ private fun WaterCard(cups: Int, goal: Double, onAdd: (Int) -> Unit) {
 @Composable
 private fun ExtrasCard(extras: List<Extra>, onAdd: (ExtraKind) -> Unit, onRemove: (Extra) -> Unit) {
     val texts = LocalTexts.current
-    Section(texts.otherThings) {
+    Section(texts.otherThings, sticker = { StickerArt(R.drawable.sticker_cookie, STICKER_SIZE) }) {
         ExtraKind.entries.forEach { kind ->
             val some = extras.filter { it.kind == kind }
             Stepper(texts.extra(kind), "${some.size}", some.isNotEmpty()) {
@@ -236,7 +241,7 @@ private fun ExtrasCard(extras: List<Extra>, onAdd: (ExtraKind) -> Unit, onRemove
         extras.filter { it.text.isNotBlank() }.forEach { extra ->
             Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
                 Text("${extra.text} - ${texts.time(extra.time)}", Modifier.weight(1f))
-                TextButton({ onRemove(extra) }) { Text(texts.delete) }
+                QuietButton({ onRemove(extra) }, isDanger = true) { Text(texts.delete) }
             }
         }
     }
@@ -251,8 +256,8 @@ private fun ExtraDialog(kind: ExtraKind, onClose: () -> Unit, onSave: (String) -
         title = { Text(texts.extra(kind)) },
         text = { OutlinedTextField(text, { text = it }, label = { Text(texts.whatWasIt) }) },
         confirmButton = {
-            Button({ onSave(text) }, enabled = text.isNotBlank()) { Text(texts.log) }
+            MainButton({ onSave(text) }, enabled = text.isNotBlank()) { Text(texts.log) }
         },
-        dismissButton = { TextButton(onClose) { Text(texts.cancel) } },
+        dismissButton = { QuietButton(onClose) { Text(texts.cancel) } },
     )
 }

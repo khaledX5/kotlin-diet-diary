@@ -184,7 +184,7 @@ class OwnPlanTest {
         assertNull(artFor("حاجة مش معروفة"))
         val fish = Food("x", "وجبة البحر", "1", art = FoodArt.FISH)
         val sea = Meal("m", "m", "09:00", "09:00", listOf(Variant("v", "v", listOf(Slot("s", "s", 1, listOf(fish))))))
-        val log = mealLog(sea, sea.variants[0], mapOf("s" to mapOf("x" to 1)), "2026-12-24T09:00", "", false)
+        val log = mealLog(sea, sea.variants[0], mapOf("s" to mapOf("x" to 1.0)), "2026-12-24T09:00", "", false)
         assertEquals(FoodArt.FISH, log.foods.single().art)
     }
 }

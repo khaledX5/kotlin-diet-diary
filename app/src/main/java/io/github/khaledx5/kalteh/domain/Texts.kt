@@ -25,6 +25,8 @@ class Texts(val language: Language) {
     private val isArabic = language == Language.ARABIC
     val locale: Locale = if (isArabic) Locale.forLanguageTag("ar-EG-u-nu-latn") else Locale.ENGLISH
     private val dayFormat = DateTimeFormatter.ofPattern("EEEE d/M", locale)
+    private val dayNameFormat = DateTimeFormatter.ofPattern("EEEE", locale)
+    private val dayAndMonthFormat = DateTimeFormatter.ofPattern("d MMMM", locale)
     private val clockFormat = DateTimeFormatter.ofPattern("h:mm a", locale)
     private val shortClockFormat = DateTimeFormatter.ofPattern("h:mm", locale)
 
@@ -53,6 +55,10 @@ class Texts(val language: Language) {
 
     fun day(date: LocalDate): String = date.format(dayFormat)
 
+    fun dayName(date: LocalDate): String = date.format(dayNameFormat)
+
+    fun dayAndMonth(date: LocalDate): String = date.format(dayAndMonthFormat)
+
     fun time(time: String): String = LocalDateTime.parse(time).format(clockFormat)
 
     fun clock(time: LocalTime): String = time.format(clockFormat)
@@ -71,10 +77,29 @@ class Texts(val language: Language) {
     fun weekDay(day: DayOfWeek): String =
         if (isArabic) arabicDays.getValue(day) else day.getDisplayName(TextStyle.FULL, locale)
 
-    fun food(food: EatenFood) = plan(food.name) + (if (food.amount.isBlank()) "" else " (${plan(food.amount)})") +
-        if (food.count > 1) " ×${food.count}" else ""
+    fun food(food: EatenFood): String {
+        val amount = if (food.eaten == null) plan(food.amount) else amount(measure(food.amount), food.eaten)
+        val times = if (food.eaten == null && food.count > 1) " ×${food.count}" else ""
+        return plan(food.name) + (if (amount.isBlank()) "" else " ($amount)") + times
+    }
+
+    /** [number] in the unit of a planned amount: "3 loaves", "half a loaf", "1.5 × small bowl". */
+    fun amount(planned: Measure, number: Double): String {
+        val unit = plan(planned.unit)
+        val isWords = unit.firstOrNull()?.isDigit() != true
+        return when {
+            !planned.isNumbered && number == 1.0 -> unit
+            isArabic && isWords && number in arabicParts -> "${arabicParts[number]} $unit".trim()
+            planned.isNumbered -> "${number(number)} $unit".trim()
+            else -> "${number(number)} × $unit"
+        }
+    }
+
+    fun planned(food: Food) = t("المفروض: ", "Planned: ") + plan(food.amount)
 
     fun foods(log: MealLog) = log.foods.joinToString(comma, transform = ::food)
+
+    fun note(note: SlotNote) = "${plan(note.slotName).ifBlank { t("تعليق", "Comment") }}: ${note.text}"
 
     fun missing(log: MealLog) = log.missing.joinToString(comma) { name ->
         plan(name) + log.left[name]?.let { t(" (فاضل $it)", " ($it left)") }.orEmpty()
@@ -157,6 +182,8 @@ class Texts(val language: Language) {
     val suggest = t("اقترح عليّا", "Suggest a meal")
     val suggestAgain = t("اقتراح تاني", "Another suggestion")
     val details = t("تفاصيل", "Details")
+    val slotNote = t("اكتب تعليق (لو حابب)", "Add a comment (optional)")
+    val usualNotes = t("كتبتها قبل كده:", "You wrote before:")
     val ateOffPlan = t("أكلت حاجة بره النظام؟", "Did you eat anything off the plan?")
     val readyFood = t("أكل جاهز أو مقلي", "Fast or fried food")
     val deleteMeal = t("امسح تسجيل الوجبة", "Delete this meal log")
@@ -164,6 +191,7 @@ class Texts(val language: Language) {
     val whenEaten = t("أكلت الساعة كام؟", "When did you eat?")
     val tooMuch = t("زيادة عن المطلوب", "More than needed")
     val done = t("تمام ✅", "Done ✅")
+    val lessThanPlanned = t("أقل من المطلوب", "Less than planned")
     val pickOne = t("اختار واحد", "Pick one")
     val waitsForDoctor = t(" • مستني الدكتورة", " • waits for the doctor")
 
@@ -175,13 +203,13 @@ class Texts(val language: Language) {
     val snack = t("سناكس", "Snack")
     val mealIdeas = listOf(t("سحور", "Late meal"), t("قبل التمرين", "Before training"))
     val ownMeals = t("السناكس ووجبات تانية", "Snacks and other meals")
-    val addMeal = t("+ ضيف وجبة", "+ Add a meal")
+    val addMeal = t("ضيف وجبة", "Add a meal")
     val mealName = t("اسم الوجبة", "Meal name")
     val foodExample = t("صنف، زي تفاحة", "A food, such as an apple")
 
     // Medicines
     val medicines = t("الأدوية", "Medicines")
-    val addMedicine = t("+ ضيف دوا", "+ Add a medicine")
+    val addMedicine = t("ضيف دوا", "Add a medicine")
     val newMedicine = t("دوا جديد", "New medicine")
     val stopMedicine = t("وقّف الدوا ده", "Stop this medicine")
     val medicineName = t("اسم الدوا", "Medicine name")
@@ -242,7 +270,7 @@ class Texts(val language: Language) {
     val weightDue = t("معاد الوزن", "Time to weigh yourself")
     val weighEveryTitle = t("بتوزن نفسك كل قد إيه؟", "How often do you weigh yourself?")
     val bodyTest = t("قياسات الجسم", "Body test")
-    val addBodyTest = t("+ قياسات الجسم (من صورة أو بإيدك)", "+ Body test (photo or typed)")
+    val addBodyTest = t("قياسات الجسم (من صورة أو بإيدك)", "Body test (photo or typed)")
     val editBodyTest = t("عدّل قياسات الجسم", "Edit the body test")
     val deleteBodyTest = t("امسح القياسات دي", "Delete this body test")
     val clearNumbers = t("فضّي الأرقام", "Clear the numbers")
@@ -406,7 +434,7 @@ class Texts(val language: Language) {
     // Reminders
     val reminders = t("المنبهات", "Reminders")
     val medicineAlarms = t("يرن في مواعيد الأدوية", "Ring at medicine times")
-    val addReminder = t("+ ضيف منبه", "+ Add a reminder")
+    val addReminder = t("ضيف منبه", "Add a reminder")
     val newReminder = t("منبه جديد", "New reminder")
     val deleteReminder = t("امسح المنبه", "Delete this reminder")
     val reminderText = t("يفكّرك بإيه؟", "What is it for?")
@@ -525,9 +553,10 @@ class Texts(val language: Language) {
         "This is your plan on the plate. Check every food and amount against the original before you save.",
     )
     val replacesPlan =
-        t("هتحل محل خطتك الحالية، وتقدر ترجّعها بعدين.", "It replaces your plan. You can bring that back.")
+        t("هتحل محل الخطة اللي عندك، وتقدر ترجّعها بعدين.", "It replaces your plan. You can bring that back.")
+    val keptByHand = t("اللي ضفته بإيدك هيفضل", "What you added yourself stays")
     val planNotes = t("نصايح الخطة", "Advice of the plan")
-    val addPlanMeal = t("+ ضيف وجبة للخطة", "+ Add a meal to the plan")
+    val addPlanMeal = t("ضيف وجبة للخطة", "Add a meal to the plan")
     val newPlanMeal = t("وجبة جديدة", "New meal")
     val usualMeals = listOf(
         t("الفطار", "Breakfast"),
@@ -539,15 +568,15 @@ class Texts(val language: Language) {
     val deletePlanMealHint = t("تسجيلات الأيام اللي فاتت هتفضل موجودة.", "What you logged before stays.")
     val slotName = t("اسم الجزء، زي البروتين", "Part name, such as protein")
     val slotNeeded = t("المطلوب منه", "How many are needed")
-    val addSlot = t("+ ضيف جزء للوجبة", "+ Add a part to the meal")
+    val addSlot = t("ضيف جزء للوجبة", "Add a part to the meal")
     val slotHint = t(
         "كل جزء فيه البدايل اللي بتختار منها، زي: فراخ أو سمك.",
         "Each part holds the foods you choose between, such as chicken or fish.",
     )
     val deleteSlot = t("امسح الجزء", "Delete the part")
-    val addFood = t("+ ضيف صنف", "+ Add a food")
+    val addFood = t("ضيف صنف", "Add a food")
     val foodWorth = t("بيتحسب بكام", "Counts as")
-    val addVariant = t("+ اختيار تاني للوجبة", "+ Another choice for the meal")
+    val addVariant = t("اختيار تاني للوجبة", "Another choice for the meal")
     val variantName = t("اسم الاختيار", "Name of the choice")
     val deleteVariant = t("امسح الاختيار ده", "Delete this choice")
     val stepPhoto = t("1. اختار صورة الخطة.", "1. Pick a photo of the plan.")
@@ -626,6 +655,16 @@ class Texts(val language: Language) {
 
     fun less(name: String) = t("قلّل $name", "Less: $name")
 
+    // About the app
+    val about = t("عن التطبيق", "About the app")
+    val healthNotice = t(
+        "التطبيق للمتابعة بس. مش جهاز طبي، ومش بيشخّص ولا بيعالج ولا بيمنع أي مرض. ارجع لدكتورك في أي قرار يخص صحتك.",
+        "This app only keeps track. It is not a medical device and does not diagnose, treat, cure, or prevent any " +
+            "medical condition. Ask your doctor before any decision about your health.",
+    )
+    val privacyPolicy = t("سياسة الخصوصية", "Privacy policy")
+    val noBrowser = t("مفيش متصفح يفتح الصفحة.", "There is no browser to open the page.")
+
     // Problems
     val damagedFile = t(
         "ملف التسجيل كان تالف، فبدأت واحد جديد واحتفظت بالقديم.",
@@ -675,6 +714,8 @@ class Texts(val language: Language) {
         fun of(language: Language): Texts = all.getValue(language)
 
         fun liters(cups: Int): String = number(cups * CUP_LITERS)
+
+        private val arabicParts = mapOf(0.25 to "ربع", 0.5 to "نص")
 
         fun number(value: Double): String = String.format(Locale.US, "%.2f", value).trimEnd('0').trimEnd('.')
     }

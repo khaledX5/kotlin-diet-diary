@@ -55,7 +55,7 @@ fun readPlanFile(text: String, texts: Texts): Result<SentPlan> {
     val file = decoded(PlanFile.serializer(), text) ?: return failure(texts.notPlanFile)
     return checkedPlan(file.plan, texts).map {
         SentPlan(
-            it,
+            it.imported(),
             shortName(file.doctor),
             shortName(file.client),
             shortName(file.clientId),

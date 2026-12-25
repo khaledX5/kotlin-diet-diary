@@ -15,6 +15,7 @@ private val firstDate = LocalDate.of(2000, 1, 1)
 private const val MAX_CUPS = 100
 private const val MAX_ITEMS = 100
 private const val MAX_COUNT = 1000
+private val soundNumbers = 0.01..100_000.0
 private const val MAX_TEXT = 2000
 private val soundWeights = 1.0..500.0
 private val soundBodyValues = 0.0..20_000.0
@@ -99,10 +100,13 @@ private fun isTime(text: String) = try {
 
 private fun DayLog.isSound(): Boolean {
     val foods = meals.values.flatMap { it.foods }
+    val notes = meals.values.flatMap { it.notes }
     val words = listOf(note) + extras.map { it.text } + meals.values.flatMap { listOf(it.mealName, it.other) } +
-        foods.flatMap { listOf(it.name, it.amount) }
+        foods.flatMap { listOf(it.name, it.amount) } + notes.flatMap { listOf(it.slotName, it.text) }
     return waterCups in 0..MAX_CUPS && (weight == null || weight in soundWeights) &&
         body.values.all { it in soundBodyValues } && meals.size <= MAX_ITEMS && extras.size <= MAX_ITEMS &&
-        foods.size <= MAX_ITEMS && foods.all { it.count in 1..MAX_COUNT } && words.all { it.length <= MAX_TEXT } &&
+        foods.size <= MAX_ITEMS && notes.size <= MAX_ITEMS &&
+        foods.all { it.count in 1..MAX_COUNT && (it.eaten == null || it.eaten in soundNumbers) } &&
+        words.all { it.length <= MAX_TEXT } &&
         meals.values.all { isTime(it.time) } && extras.all { isTime(it.time) }
 }

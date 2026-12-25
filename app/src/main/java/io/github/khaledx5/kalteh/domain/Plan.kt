@@ -26,6 +26,8 @@ data class Meal(
     val start: String = "",
     val end: String = "",
     val variants: List<Variant>,
+    /** Added in the app by the user, and not by a plan that was imported. */
+    val byHand: Boolean = false,
 )
 
 /** One way to eat the meal, such as dinner "when hungry". */
@@ -46,6 +48,8 @@ data class Food(
     val pending: Boolean = false,
     /** Null draws it by its name. */
     val art: FoodArt? = null,
+    /** As in [Meal.byHand]. */
+    val byHand: Boolean = false,
 )
 
 @Serializable

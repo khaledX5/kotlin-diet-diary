@@ -1,20 +1,26 @@
 package io.github.khaledx5.kalteh.domain
 
 import java.time.LocalDate
+import kotlin.math.ceil
+import kotlin.math.roundToInt
 import kotlin.random.Random
 
-/** Picked amounts by slot id, then food id. */
-typealias Picks = Map<String, Map<String, Int>>
+/** The number eaten of each picked food, in the unit of its planned amount, by slot id, then food id. */
+typealias Picks = Map<String, Map<String, Double>>
 
-data class SlotState(val slot: Slot, val got: Int) {
-    val left get() = (slot.need - got).coerceAtLeast(0)
-    val over get() = got > slot.need
+/** Three thirds of a portion are a whole one. */
+private const val ROUNDING = 0.01
+
+data class SlotState(val slot: Slot, val got: Double) {
+    /** Started points count as missing until they are full. */
+    val left get() = ceil(slot.need - got - ROUNDING).toInt().coerceAtLeast(0)
+    val over get() = got > slot.need + ROUNDING
 }
 
-fun slotStates(variant: Variant, picks: Picks) = variant.slots.map { slot ->
-    val picked = picks[slot.id].orEmpty()
-    SlotState(slot, slot.options.sumOf { it.points * (picked[it.id] ?: 0) })
-}
+private fun Slot.got(picked: Map<String, Double>) =
+    options.sumOf { food -> picked[food.id]?.let { food.points * measure(food.amount).portions(it) } ?: 0.0 }
+
+fun slotStates(variant: Variant, picks: Picks) = variant.slots.map { SlotState(it, it.got(picks[it.id].orEmpty())) }
 
 /** Fills only what is missing, starting with what was eaten least in the last week. */
 fun suggest(diary: Diary, date: LocalDate, variant: Variant, picks: Picks, random: Random = Random.Default): Picks {
@@ -23,11 +29,11 @@ fun suggest(diary: Diary, date: LocalDate, variant: Variant, picks: Picks, rando
     return variant.slots.associate { slot ->
         val chosen = picks[slot.id].orEmpty().toMutableMap()
         val pool = slot.options.filterNot { it.pending }.shuffled(random).sortedBy { eaten[it.name] ?: 0 }
-        var left = slot.need - slot.options.sumOf { it.points * (chosen[it.id] ?: 0) }
-        while (left > 0) {
-            val fits = pool.filter { it.points <= left }
-            val next = fits.firstOrNull { (chosen[it.id] ?: 0) == 0 } ?: fits.firstOrNull() ?: break
-            chosen[next.id] = (chosen[next.id] ?: 0) + 1
+        var left = slot.need - slot.got(chosen)
+        while (left > ROUNDING) {
+            val fits = pool.filter { it.points <= left + ROUNDING }
+            val next = fits.firstOrNull { it.id !in chosen } ?: fits.firstOrNull() ?: break
+            chosen[next.id] = measure(next.amount).onePortionMore(chosen[next.id])
             left -= next.points
         }
         slot.id to chosen.toMap()
@@ -47,13 +53,26 @@ fun sampleDay(plan: Plan): DayLog {
     )
 }
 
-fun mealLog(meal: Meal, variant: Variant, picks: Picks, time: String, other: String, ready: Boolean): MealLog {
+private fun eatenFood(slot: Slot, food: Food, number: Double): EatenFood {
+    val planned = measure(food.amount)
+    val isAsPlanned = number == planned.low && planned.low == planned.high
+    val count = planned.portions(number).roundToInt().coerceAtLeast(1)
+    return EatenFood(slot.id, food.id, food.name, food.amount, count, food.art, number.takeIf { !isAsPlanned })
+}
+
+fun mealLog(
+    meal: Meal,
+    variant: Variant,
+    picks: Picks,
+    time: String,
+    other: String,
+    ready: Boolean,
+    notes: Map<String, String> = emptyMap(),
+): MealLog {
     val states = slotStates(variant, picks)
     val foods = variant.slots.flatMap { slot ->
         slot.options.mapNotNull { food ->
-            picks[slot.id]?.get(food.id)?.takeIf {
-                it > 0
-            }?.let { EatenFood(slot.id, food.id, food.name, food.amount, it, food.art) }
+            picks[slot.id]?.get(food.id)?.takeIf { it > 0 }?.let { eatenFood(slot, food, it) }
         }
     }
     return MealLog(
@@ -65,6 +84,8 @@ fun mealLog(meal: Meal, variant: Variant, picks: Picks, time: String, other: Str
         ready,
         missing = states.filter { it.left > 0 }.map { it.slot.name },
         over = states.filter { it.over }.map { it.slot.name },
-        left = states.filter { it.left > 0 && it.got > 0 }.associate { it.slot.name to it.left },
+        // "One left of one" says nothing about a loaf that was only half eaten.
+        left = states.filter { it.left > 0 && it.got > 0 && it.slot.need > 1 }.associate { it.slot.name to it.left },
+        notes = slotNotes(variant, notes),
     )
 }

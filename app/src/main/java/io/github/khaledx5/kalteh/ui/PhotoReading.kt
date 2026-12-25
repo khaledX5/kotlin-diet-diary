@@ -14,8 +14,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.material3.Button
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -27,6 +25,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.khaledx5.kalteh.R
 import java.io.File
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
@@ -56,7 +55,9 @@ fun PhotoReading(
         value = if (stamp == null) null else withContext(Dispatchers.IO) { decode(file) }
     }
     Text(firstStep)
-    FilledTonalButton({ pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }) {
+    SoftButton({
+        pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+    }, icon = R.drawable.ic_photo) {
         Text(if (picture == null) texts.pickPhoto else texts.changePhoto)
     }
     picture?.let {
@@ -68,11 +69,13 @@ fun PhotoReading(
         )
     }
     Text(texts.stepSend)
-    FilledTonalButton({ sendPhoto(context, file, prompt, texts.sendPhoto) }, enabled = picture != null) {
+    SoftButton({
+        sendPhoto(context, file, prompt, texts.sendPhoto)
+    }, enabled = picture != null, icon = R.drawable.ic_share) {
         Text(texts.sendPhoto)
     }
     Text(texts.stepPaste)
-    Button({ onAnswer(clipboardText(context)) }) { Text(pasteText) }
+    MainButton({ onAnswer(clipboardText(context)) }, icon = R.drawable.ic_paste) { Text(pasteText) }
 }
 
 private fun decode(file: File): Bitmap? = try {

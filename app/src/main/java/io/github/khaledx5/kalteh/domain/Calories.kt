@@ -78,21 +78,30 @@ private val portions = mapOf(
     SUGAR_FOOD to of("1" to 20),
 )
 
+/** The same foods for a plan that is written in English. */
+private val englishPortions = portions.mapNotNull { (name, known) ->
+    englishPlanWords[name]?.let { english ->
+        english.lowercase() to known.map { Portion(englishPlanWords[it.amount] ?: it.amount, it.calories) }
+    }
+}.toMap()
+
+private val englishUnits = mapOf("loaves" to "loaf", "slices" to "slice", "pieces" to "piece", "cups" to "cup")
+
 private val measured = Regex("""^(\d+(?:\.\d+)?)(?:\s*-\s*(\d+(?:\.\d+)?))?\s*(\D*)$""")
 
 /** "14 - 16 spoons" is 15 of "spoons"; null for an amount without a number, such as "a quarter". */
 private fun size(amount: String): Pair<Double, String>? {
     val (from, to, unit) = measured.find(amount.trim())?.destructured ?: return null
     val first = from.toDouble()
-    return (first + (to.toDoubleOrNull() ?: first)) / 2 to unit.trim()
+    return (first + (to.toDoubleOrNull() ?: first)) / 2 to unit.trim().lowercase().let { englishUnits[it] ?: it }
 }
 
 /** The built-in estimate, moved with the number when the doctor changes "10 spoons" to "8 spoons". */
 fun estimatedCalories(name: String, amount: String): Int? {
-    val known = portions[name] ?: return null
+    val known = portions[name] ?: englishPortions[name.trim().lowercase()] ?: return null
     // What the user types beside the plan has a count but no amount.
     val wanted = amount.ifBlank { "1" }
-    known.find { it.amount == wanted }?.let { return it.calories }
+    known.find { it.amount.equals(wanted, ignoreCase = true) }?.let { return it.calories }
     val (number, unit) = size(wanted) ?: return null
     return known.firstNotNullOfOrNull { portion ->
         size(portion.amount)?.takeIf { it.second == unit }?.let { (portion.calories * number / it.first).roundToInt() }
@@ -100,14 +109,14 @@ fun estimatedCalories(name: String, amount: String): Int? {
 }
 
 /** One thing that was eaten or drunk, whatever part of the diary it was logged in. */
-data class Eaten(val name: String, val amount: String, val count: Int, val time: String) {
+data class Eaten(val name: String, val amount: String, val portions: Double, val time: String) {
     val key get() = if (amount.isBlank()) name else "$name ($amount)"
 }
 
 fun DayLog.eaten(): List<Eaten> {
     val foods = meals.values.flatMap { log ->
-        log.foods.map { Eaten(it.name, it.amount, it.count, log.time) } +
-            listOf(log.other.trim()).filter { it.isNotEmpty() }.map { Eaten(it, "", 1, log.time) }
+        log.foods.map { Eaten(it.name, it.amount, it.portions, log.time) } +
+            listOf(log.other.trim()).filter { it.isNotEmpty() }.map { Eaten(it, "", 1.0, log.time) }
     }
     return foods + extras.map { extra ->
         val name = when (extra.kind) {
@@ -115,7 +124,7 @@ fun DayLog.eaten(): List<Eaten> {
             ExtraKind.SUPERMARKET -> extra.text.ifBlank { SHOP_FOOD }
             ExtraKind.OTHER -> extra.text.ifBlank { OFF_PLAN_FOOD }
         }
-        Eaten(name, "", 1, extra.time)
+        Eaten(name, "", 1.0, extra.time)
     }
 }
 

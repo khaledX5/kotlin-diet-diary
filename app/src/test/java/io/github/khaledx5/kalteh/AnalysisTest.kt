@@ -8,6 +8,7 @@ import io.github.khaledx5.kalteh.domain.EatenFood
 import io.github.khaledx5.kalteh.domain.Extra
 import io.github.khaledx5.kalteh.domain.ExtraKind
 import io.github.khaledx5.kalteh.domain.Hours
+import io.github.khaledx5.kalteh.domain.Language
 import io.github.khaledx5.kalteh.domain.MealLog
 import io.github.khaledx5.kalteh.domain.Settings
 import io.github.khaledx5.kalteh.domain.analysis
@@ -17,6 +18,7 @@ import io.github.khaledx5.kalteh.domain.defaultPlan
 import io.github.khaledx5.kalteh.domain.estimatedCalories
 import io.github.khaledx5.kalteh.domain.ownMealId
 import io.github.khaledx5.kalteh.domain.ownMealLog
+import io.github.khaledx5.kalteh.domain.starterPlan
 import io.github.khaledx5.kalteh.domain.withCalories
 import io.github.khaledx5.kalteh.domain.withEstimates
 import java.time.LocalDate
@@ -49,6 +51,16 @@ class AnalysisTest {
     fun `every food of the built-in plan has an estimate`() {
         val foods = defaultPlan.meals.flatMap { it.variants }.flatMap { it.slots }.flatMap { it.options }
         foods.forEach { assertNotNull(it.name + it.amount, estimatedCalories(it.name, it.amount)) }
+    }
+
+    @Test
+    fun `a plan in English has the same estimates as in Arabic`() {
+        val foods = Language.entries.map { language ->
+            starterPlan(language).meals.flatMap { it.variants }.flatMap { it.slots }.flatMap { it.options }
+                .map { estimatedCalories(it.name, it.amount) }
+        }
+        assertFalse(null in foods.first())
+        assertEquals(foods.first(), foods.last())
     }
 
     @Test
@@ -103,8 +115,8 @@ class AnalysisTest {
 
     @Test
     fun `the user's number wins, is saved, and can go back to the estimate`() {
-        val rice = Eaten("رز عادي", "10 م.ك", 1, "")
-        val cake = Eaten("كيك", "", 1, "")
+        val rice = Eaten("رز عادي", "10 م.ك", 1.0, "")
+        val cake = Eaten("كيك", "", 1.0, "")
         val changed = diary.withCalories(rice, 300).withCalories(cake, 250)
         val saved = Json.decodeFromString(Diary.serializer(), Json.encodeToString(Diary.serializer(), changed))
         assertEquals(300, saved.caloriesOfOne(rice))

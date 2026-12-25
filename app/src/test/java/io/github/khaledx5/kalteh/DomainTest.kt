@@ -56,11 +56,11 @@ class DomainTest {
     }
 
     @Test fun `suggestion keeps what was picked and avoids what was eaten`() {
-        val eaten = log(lunch, mapOf("protein" to mapOf("chicken" to 1)), "2026-12-23T20:00")
+        val eaten = log(lunch, mapOf("protein" to mapOf("chicken" to 0.25)), "2026-12-23T20:00")
         val diary = Diary().withDay(date.minusDays(1)) { it.copy(meals = mapOf("lunch" to eaten)) }
         repeat(100) {
-            val s = suggest(diary, date, lunch.variants[0], mapOf("carb" to mapOf("rice" to 1)), Random(it))
-            assertEquals(mapOf("rice" to 1), s["carb"])
+            val s = suggest(diary, date, lunch.variants[0], mapOf("carb" to mapOf("rice" to 10.0)), Random(it))
+            assertEquals(mapOf("rice" to 10.0), s["carb"])
             assertFalse("chicken" in s.getValue("protein"))
         }
     }
@@ -69,9 +69,9 @@ class DomainTest {
         val log = log(
             breakfast,
             mapOf(
-                "bread" to mapOf("baladi" to 2),
-                "alt" to mapOf("egg" to 1),
-                "veg" to mapOf("fruit" to 1),
+                "bread" to mapOf("baladi" to 4.0),
+                "alt" to mapOf("egg" to 1.0),
+                "veg" to mapOf("fruit" to 1.0),
             ),
             "2026-12-24T14:30",
         )
@@ -79,7 +79,7 @@ class DomainTest {
         assertEquals("البدائل (فاضل 2)", arabic.missing(log))
         assertEquals("Sides (2 left)", Texts.of(Language.ENGLISH).missing(log))
         assertEquals(listOf("العيش"), log.over)
-        assertEquals(2, slotStates(main, mapOf("veg" to mapOf("veg" to 2)))[2].got)
+        assertEquals(2.0, slotStates(main, mapOf("veg" to mapOf("veg" to 2.0)))[2].got, 0.0)
     }
 
     @Test fun `dinner after midnight belongs to the day before`() {

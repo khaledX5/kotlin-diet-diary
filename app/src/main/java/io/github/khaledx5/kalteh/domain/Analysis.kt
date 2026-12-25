@@ -57,7 +57,7 @@ fun analysis(diary: Diary, from: LocalDate, to: LocalDate, today: LocalDate, hou
     val days = eaten.map { (date, foods) ->
         val logged = foods.isNotEmpty()
         val counted = if (hours == null) logged && diary.day(date).meals.keys.containsAll(planned) else logged
-        CalorieDay(date, foods.sumOf { (diary.caloriesOfOne(it) ?: 0) * it.count }, counted, logged)
+        CalorieDay(date, foods.sumOf { (diary.caloriesOfOne(it) ?: 0) * it.portions }.roundToInt(), counted, logged)
     }
     val foods = eaten.values.flatten().distinctBy { it.key }
     val (before, since) = diary.weights().filter { it.date <= to }.partition { it.date < from }

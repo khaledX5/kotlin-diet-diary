@@ -10,10 +10,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -81,6 +79,7 @@ fun SettingsScreen(
                 onChange { it.copy(checkupDay = weekDays[i]) }
             }
         }
+        AboutSection()
     }
     editing?.let { meal ->
         MealTimeDialog(meal, { editing = null }) { start, end ->
@@ -158,7 +157,7 @@ private fun MealTimeDialog(meal: Meal, onClose: () -> Unit, onSave: (LocalTime, 
                 TimeStepper(texts.mealTo, end) { end = it }
             }
         },
-        confirmButton = { Button({ onSave(start, end) }) { Text(texts.save) } },
-        dismissButton = { TextButton(onClose) { Text(texts.cancel) } },
+        confirmButton = { MainButton({ onSave(start, end) }) { Text(texts.save) } },
+        dismissButton = { QuietButton(onClose) { Text(texts.cancel) } },
     )
 }

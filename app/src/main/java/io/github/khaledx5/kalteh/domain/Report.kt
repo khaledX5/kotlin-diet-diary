@@ -51,12 +51,13 @@ private fun mealEntry(texts: Texts, log: MealLog) = ReportEntry(
     texts.plan(log.mealName),
     texts.time(log.time),
     if (log.complete) EntryState.COMPLETE else EntryState.PARTIAL,
-    listOfNotNull(
-        texts.foods(log).ifBlank { null }?.let { ReportLine(it) },
-        log.other.ifBlank { null }?.let { ReportLine(texts.offPlanLine(it), offPlan = true) },
-        texts.readyTag.takeIf { log.ready }?.let { ReportLine(it) },
-        log.takeIf { it.over.isNotEmpty() }?.let { ReportLine(texts.overLine(it)) },
-    ),
+    listOfNotNull(texts.foods(log).ifBlank { null }?.let { ReportLine(it) }) +
+        log.notes.map { ReportLine(texts.note(it)) } +
+        listOfNotNull(
+            log.other.ifBlank { null }?.let { ReportLine(texts.offPlanLine(it), offPlan = true) },
+            texts.readyTag.takeIf { log.ready }?.let { ReportLine(it) },
+            log.takeIf { it.over.isNotEmpty() }?.let { ReportLine(texts.overLine(it)) },
+        ),
     log,
 )
 

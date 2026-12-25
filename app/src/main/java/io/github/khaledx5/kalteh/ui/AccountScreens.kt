@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.LinearProgressIndicator
@@ -19,7 +18,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -103,7 +101,7 @@ fun AccountSection(model: AppViewModel) {
         sync.problem?.let { Text(words.problem(it), color = MaterialTheme.colorScheme.tertiary) }
         if (!account.signedIn) {
             Text(words.guestHint)
-            Button(model::signIn, enabled = !busy) { Text(words.google) }
+            MainButton(model::signIn, enabled = !busy) { Text(words.google) }
             Text(words.googleHint, color = MaterialTheme.colorScheme.onSurfaceVariant)
         } else {
             Text(account.name, style = MaterialTheme.typography.titleMedium)
@@ -112,17 +110,17 @@ fun AccountSection(model: AppViewModel) {
             when {
                 sync.choice != null -> {
                     Text(words.saveWaits, color = MaterialTheme.colorScheme.tertiary)
-                    Button(model::askAgain) { Text(words.pick) }
+                    MainButton(model::askAgain) { Text(words.pick) }
                 }
 
                 sync.problem == SyncProblem.NO_ACCESS ->
-                    Button(model::signIn, enabled = !busy) { Text(words.google) }
+                    MainButton(model::signIn, enabled = !busy) { Text(words.google) }
 
-                else -> Button(model::saveNow, enabled = !busy) { Text(words.saveNow) }
+                else -> MainButton(model::saveNow, enabled = !busy) { Text(words.saveNow) }
             }
             Text(words.onlyThisApp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            TextButton({ leaving = true }, enabled = !busy) { Text(words.signOut) }
-            TextButton({ deleting = true }, enabled = !busy) { Text(words.deleteCopy) }
+            QuietButton({ leaving = true }, enabled = !busy) { Text(words.signOut) }
+            QuietButton({ deleting = true }, enabled = !busy, isDanger = true) { Text(words.deleteCopy) }
         }
         if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
     }
@@ -147,12 +145,12 @@ private fun ConfirmDialog(title: String, hint: String, yes: String, onClose: () 
         title = { Text(title) },
         text = { Text(hint) },
         confirmButton = {
-            Button({
+            MainButton({
                 onClose()
                 onYes()
             }) { Text(yes) }
         },
-        dismissButton = { TextButton(onClose) { Text(LocalTexts.current.cancel) } },
+        dismissButton = { QuietButton(onClose) { Text(LocalTexts.current.cancel) } },
     )
 
 /** Shown over any screen, because nothing is saved until it is answered. */
@@ -172,10 +170,10 @@ fun TwoCopiesDialog(model: AppViewModel) {
                 Text(words.copy(words.keepPhone, Backup(diary, practice)))
                 Text(words.copy(words.keepDrive, choice.backup))
                 Text(words.otherIsLost, color = MaterialTheme.colorScheme.tertiary)
-                Button({ model.choose(true) }, Modifier.fillMaxWidth(), !sync.busy) { Text(words.keepPhone) }
-                Button({ model.choose(false) }, Modifier.fillMaxWidth(), !sync.busy) { Text(words.keepDrive) }
+                MainButton({ model.choose(true) }, Modifier.fillMaxWidth(), !sync.busy) { Text(words.keepPhone) }
+                MainButton({ model.choose(false) }, Modifier.fillMaxWidth(), !sync.busy) { Text(words.keepDrive) }
             }
         },
-        confirmButton = { TextButton(model::putOff, enabled = !sync.busy) { Text(texts.cancel) } },
+        confirmButton = { QuietButton(model::putOff, enabled = !sync.busy) { Text(texts.cancel) } },
     )
 }

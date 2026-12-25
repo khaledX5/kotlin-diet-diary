@@ -1,20 +1,21 @@
 package io.github.khaledx5.kalteh.ui
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimeInput
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
@@ -47,15 +48,21 @@ fun Stepper(
     canLower: Boolean = true,
     canRaise: Boolean = true,
     onValueClick: (() -> Unit)? = null,
+    hint: String? = null,
     onStep: (Int) -> Unit,
 ) {
     val texts = LocalTexts.current
     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
-        Text(name, Modifier.weight(1f))
+        Column(Modifier.weight(1f)) {
+            Text(name)
+            hint?.let {
+                Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+            }
+        }
         StepButton("−", texts.less(name), canLower) { onStep(-1) }
         Text(
             value,
-            Modifier.widthIn(min = 72.dp).semantics { contentDescription = "$name: $value" }
+            Modifier.widthIn(min = 72.dp, max = 132.dp).semantics { contentDescription = "$name: $value" }
                 .then(if (onValueClick == null) Modifier else Modifier.clickable(onClick = onValueClick)),
             color = if (onValueClick == null) Color.Unspecified else MaterialTheme.colorScheme.primary,
             style = MaterialTheme.typography.titleSmall,
@@ -78,7 +85,15 @@ fun StepButton(
     onClick: () -> Unit,
 ) {
     val colors = IconButtonDefaults.filledTonalIconButtonColors(container)
-    FilledTonalIconButton(onClick, enabled = enabled, colors = colors) {
+    val touch = remember { MutableInteractionSource() }
+    FilledTonalIconButton(
+        onClick,
+        Modifier.bouncy(touch),
+        enabled,
+        RoundedCornerShape(14.dp),
+        colors,
+        interactionSource = touch,
+    ) {
         Text(
             sign,
             Modifier.clearAndSetSemantics { contentDescription = label },
@@ -151,7 +166,7 @@ fun TimeDialog(title: String, start: LocalTime, onClose: () -> Unit, onPick: (Lo
         onDismissRequest = onClose,
         title = { Text(title) },
         text = { InAppLanguage { TimeInput(state) } },
-        confirmButton = { Button({ onPick(LocalTime.of(state.hour, state.minute)) }) { Text(texts.ok) } },
-        dismissButton = { TextButton(onClose) { Text(texts.cancel) } },
+        confirmButton = { MainButton({ onPick(LocalTime.of(state.hour, state.minute)) }) { Text(texts.ok) } },
+        dismissButton = { QuietButton(onClose) { Text(texts.cancel) } },
     )
 }

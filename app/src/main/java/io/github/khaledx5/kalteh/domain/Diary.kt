@@ -16,8 +16,11 @@ data class EatenFood(
     val foodId: String,
     val name: String,
     val amount: String,
+    /** Whole portions, for versions before 1.12.0, which do not know [eaten]. */
     val count: Int = 1,
     val art: FoodArt? = null,
+    /** The number eaten, in the unit of the planned [amount]. Null when it is just as planned. */
+    val eaten: Double? = null,
 )
 
 @Serializable
@@ -32,6 +35,7 @@ data class MealLog(
     val over: List<String> = emptyList(),
     /** Points still missing in a part that was only started, by its name. */
     val left: Map<String, Int> = emptyMap(),
+    val notes: List<SlotNote> = emptyList(),
 ) {
     val complete get() = missing.isEmpty() && over.isEmpty() && other.isBlank()
 }

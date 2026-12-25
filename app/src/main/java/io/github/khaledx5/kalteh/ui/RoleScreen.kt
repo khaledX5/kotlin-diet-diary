@@ -1,9 +1,7 @@
 package io.github.khaledx5.kalteh.ui
 
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -25,9 +23,9 @@ fun RoleScreen(model: AppViewModel) {
             title = { Text(words.role(role)) },
             text = { Text(words.chosenOnce) },
             confirmButton = {
-                Button({ model.change { it.copy(settings = it.settings.copy(role = role)) } }) { Text(words.goOn) }
+                MainButton({ model.change { it.copy(settings = it.settings.copy(role = role)) } }) { Text(words.goOn) }
             },
-            dismissButton = { TextButton({ chosen = null }) { Text(LocalTexts.current.cancel) } },
+            dismissButton = { QuietButton({ chosen = null }) { Text(LocalTexts.current.cancel) } },
         )
     }
 }

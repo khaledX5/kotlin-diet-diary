@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -27,6 +28,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
@@ -41,6 +43,7 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 
 private const val PLAN_TAB = 3
+val STICKER_SIZE = 46.dp
 
 private val tabs =
     listOf(
@@ -200,10 +203,20 @@ private fun MainScreens(model: AppViewModel) {
 }
 
 @Composable
-fun Section(title: String?, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+fun Section(
+    title: String?,
+    modifier: Modifier = Modifier,
+    sticker: (@Composable () -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
     Card(modifier.fillMaxWidth(), colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainer)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            title?.let { Text(it, style = MaterialTheme.typography.titleMedium) }
+            if (title != null || sticker != null) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    title?.let { Text(it, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium) }
+                    sticker?.invoke()
+                }
+            }
             content()
         }
     }

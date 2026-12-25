@@ -10,12 +10,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -27,6 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import io.github.khaledx5.kalteh.R
 import io.github.khaledx5.kalteh.domain.Client
 import io.github.khaledx5.kalteh.domain.Plan
 import io.github.khaledx5.kalteh.domain.Practice
@@ -51,8 +48,8 @@ private const val WRITTEN = 3
 @Composable
 fun PageHead(title: String, onBack: () -> Unit) =
     Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-        Text(title, Modifier.weight(1f), style = MaterialTheme.typography.headlineMedium)
-        TextButton(onBack) { Text(LocalTexts.current.back) }
+        TitleSticker(title, Modifier.weight(1f))
+        BackButton(onBack)
     }
 
 /** One client: the plan to write and send, and what came of it. */
@@ -82,11 +79,11 @@ fun ClientScreen(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        TextButton(onBack) { Text(LocalTexts.current.back) }
+        BackButton(onBack)
         Section(null) {
             NameAndRenewal(model, client, today)
             SubscriptionLines(client, today)
-            TextButton(onEdit) { Text(words.editClient) }
+            QuietButton(onEdit, icon = R.drawable.ic_edit) { Text(words.editClient) }
         }
         Choices(listOf(words.plan, words.followUp), part) { part = it }
         if (part == 1) {
@@ -96,7 +93,7 @@ fun ClientScreen(
             StartSection(model, practice, client, { onMeal(newId()) }) { offer = it }
             PlanEditor(client.plan, setPlan, onMeal)
             if (client.plan.meals.isNotEmpty()) {
-                OutlinedButton({
+                LineButton({
                     model.changePractice {
                         it.withReadyPlan(ReadyPlan(newId(), words.planOf(client.name), client.plan))
                     }
@@ -124,10 +121,10 @@ private fun StartSection(
         Choices(words.ways, way) { way = if (it == way) NO_WAY else it }
         when (way) {
             READY -> {
-                FilledTonalButton({ onOffer(starterPlan(texts.language)) }) { Text(words.starter) }
+                SoftButton({ onOffer(starterPlan(texts.language)) }) { Text(words.starter) }
                 Text(words.starterHint, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 practice.readyPlans.filter { it.plan.meals.isNotEmpty() }.forEach { ready ->
-                    FilledTonalButton({ onOffer(ready.plan) }) { Text(ready.name.ifBlank { words.readyName }) }
+                    SoftButton({ onOffer(ready.plan) }) { Text(ready.name.ifBlank { words.readyName }) }
                 }
             }
 
@@ -135,7 +132,7 @@ private fun StartSection(
                 val others = practice.clients.filter { it.id != client.id && it.plan.meals.isNotEmpty() }
                 if (others.isEmpty()) Text(words.noOtherPlans)
                 others.forEach { other ->
-                    FilledTonalButton({ onOffer(other.plan) }) { Text(words.planOf(other.name)) }
+                    SoftButton({ onOffer(other.plan) }) { Text(words.planOf(other.name)) }
                 }
             }
 
@@ -143,7 +140,7 @@ private fun StartSection(
 
             WRITTEN -> {
                 Text(texts.writeHint)
-                Button(onWrite) { Text(texts.addPlanMeal) }
+                MainButton(onWrite, icon = R.drawable.ic_add) { Text(texts.addPlanMeal) }
             }
         }
     }
@@ -170,13 +167,13 @@ private fun SendSection(model: AppViewModel, practice: Practice, client: Client,
             remember(last, client.plan) { planChanges(last.plan, client.plan, texts) }.forEach { Text(it) }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button({
+            MainButton({
                 send {
                     val message = words.message(client.name, practice.doctor, planLink(sent))
                     shareText(context, words.planOf(client.name), message)
                 }
             }) { Text(words.sendLink) }
-            OutlinedButton({
+            LineButton({
                 send {
                     // A folder for each client, so a slow mail app never reads the plan of the next one.
                     model.writeFile("${client.id}/$PLAN_FILE", { planFileText(sent) }) {
@@ -196,7 +193,9 @@ fun ImportDays(model: AppViewModel, client: Client) {
         uri?.let { model.readFile(it, client.id) }
     }
     Section(null) {
-        Button({ pick.launch(arrayOf("*/*")) }, Modifier.fillMaxWidth()) { Text(words.importDays) }
+        MainButton({
+            pick.launch(arrayOf("*/*"))
+        }, Modifier.fillMaxWidth(), icon = R.drawable.ic_file) { Text(words.importDays) }
         client.importedOn?.let { Text(words.imported(it)) }
         Text(words.importHint, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }

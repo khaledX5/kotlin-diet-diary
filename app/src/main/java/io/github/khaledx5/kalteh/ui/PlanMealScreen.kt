@@ -1,18 +1,20 @@
 package io.github.khaledx5.kalteh.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -23,7 +25,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
+import io.github.khaledx5.kalteh.R
 import io.github.khaledx5.kalteh.domain.Food
 import io.github.khaledx5.kalteh.domain.Meal
 import io.github.khaledx5.kalteh.domain.Plan
@@ -83,7 +87,7 @@ fun PlanMealScreen(plan: Plan, id: String, onPlan: ((Plan) -> Plan) -> Unit, onD
     val saved = plan.meals.find { it.id == id }
     var meal by rememberSaveable(stateSaver = mealSaver) {
         mutableStateOf(
-            saved ?: Meal(id, "", NEW_START, NEW_END, listOf(newVariant(texts.variantNumber(1)))),
+            saved ?: Meal(id, "", NEW_START, NEW_END, listOf(newVariant(texts.variantNumber(1))), byHand = true),
         )
     }
     var shown by rememberSaveable { mutableIntStateOf(0) }
@@ -106,6 +110,7 @@ fun PlanMealScreen(plan: Plan, id: String, onPlan: ((Plan) -> Plan) -> Unit, onD
         },
         texts.deletePlanMeal.takeIf { saved != null },
         { deleting = true },
+        art = titleArt(variant),
     ) {
         MealHead(meal) { meal = it }
         VariantPicker(meal, shown, { shown = it }, { changeVariant { v -> v.copy(name = it) } }, {
@@ -122,14 +127,25 @@ fun PlanMealScreen(plan: Plan, id: String, onPlan: ((Plan) -> Plan) -> Unit, onD
                 changeVariant { it.copy(slots = it.slots - slot) }
             }
         }
-        OutlinedButton({ changeVariant { it.copy(slots = it.slots + newSlot()) } }) { Text(texts.addSlot) }
+        SoftButton(
+            { changeVariant { it.copy(slots = it.slots + newSlot()) } },
+            Modifier.fillMaxWidth(),
+            icon = R.drawable.ic_add,
+        ) { Text(texts.addSlot) }
     }
     openFood?.let { (slot, food) ->
         val delete = {
             changeSlot(slot) { it.copy(options = it.options.filterNot { old -> old.id == food?.id }) }
             openFood = null
         }
-        FoodDialog(food ?: Food(newId(), "", NEW_AMOUNT), { openFood = null }, delete.takeIf { food != null }) {
+        FoodDialog(
+            food ?: Food(newId(), "", NEW_AMOUNT, byHand = true),
+            { openFood = null },
+            delete.takeIf {
+                food !=
+                    null
+            },
+        ) {
             changeSlot(slot) { old -> old.withFood(it) }
             openFood = null
         }
@@ -174,11 +190,12 @@ private fun VariantPicker(
             label = { Text(texts.variantName) },
             singleLine = true,
         )
-        TextButton(onDelete) { Text(texts.deleteVariant, color = MaterialTheme.colorScheme.tertiary) }
+        QuietButton(onDelete, isDanger = true) { Text(texts.deleteVariant) }
     }
-    TextButton(onAdd) { Text(texts.addVariant) }
+    LineButton(onAdd, Modifier.fillMaxWidth(), icon = R.drawable.ic_add) { Text(texts.addVariant) }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun SlotEditor(slot: Slot, onSlot: (Slot) -> Unit, onFood: (Food?) -> Unit, onDelete: () -> Unit) {
     val texts = LocalTexts.current
@@ -199,11 +216,11 @@ private fun SlotEditor(slot: Slot, onSlot: (Slot) -> Unit, onFood: (Food?) -> Un
         )
         CountStepper(texts.slotNeeded, slot.need, needRange) { onSlot(slot.copy(need = it)) }
         slot.options.forEach { FoodRow(it) { onFood(it) } }
-        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-            OutlinedButton({ onFood(null) }) { Text(texts.addFood) }
-            TextButton(onDelete) { Text(texts.deleteSlot, color = MaterialTheme.colorScheme.tertiary) }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            LineButton({ onFood(null) }, icon = R.drawable.ic_add) { Text(texts.addFood) }
+            QuietButton(onDelete, isDanger = true) { Text(texts.deleteSlot) }
+            QuietButton({ typingMany = true }, icon = R.drawable.ic_add) { Text(texts.doctor.manyFoods) }
         }
-        TextButton({ typingMany = true }) { Text(texts.doctor.manyFoods) }
     }
 }
 
@@ -221,9 +238,11 @@ private fun ManyFoodsDialog(onClose: () -> Unit, onFoods: (List<Food>) -> Unit) 
             }
         },
         confirmButton = {
-            Button({ onFoods(typedFoods(typed, ::newId)) }, enabled = typed.isNotBlank()) { Text(texts.doctor.add) }
+            MainButton({
+                onFoods(typedFoods(typed, ::newId).map { it.copy(byHand = true) })
+            }, enabled = typed.isNotBlank()) { Text(texts.doctor.add) }
         },
-        dismissButton = { TextButton(onClose) { Text(texts.cancel) } },
+        dismissButton = { QuietButton(onClose) { Text(texts.cancel) } },
     )
 }
 
@@ -234,11 +253,19 @@ fun FoodRow(food: Food, onOpen: (() -> Unit)?) {
         Modifier.fillMaxWidth()
             .then(if (onOpen == null) Modifier else Modifier.clickable(onClickLabel = texts.edit, onClick = onOpen))
             .padding(vertical = 8.dp),
-        Arrangement.SpaceBetween,
+        Arrangement.spacedBy(10.dp),
         Alignment.CenterVertically,
     ) {
         Text(texts.plan(food.name), Modifier.weight(1f))
-        Text(texts.plan(food.amount) + if (food.pending) texts.waiting else "")
+        Text(
+            texts.plan(food.amount) + if (food.pending) texts.waiting else "",
+            Modifier.background(MaterialTheme.colorScheme.surfaceContainerHighest, MaterialTheme.shapes.small)
+                .padding(horizontal = 12.dp, vertical = 4.dp),
+            style = MaterialTheme.typography.labelLarge,
+        )
+        if (onOpen != null) {
+            Icon(painterResource(R.drawable.ic_edit), null, Modifier.size(18.dp), MaterialTheme.colorScheme.secondary)
+        }
     }
 }
 
@@ -249,7 +276,7 @@ private fun DeleteMealDialog(onClose: () -> Unit, onDelete: () -> Unit) {
         onDismissRequest = onClose,
         title = { Text(texts.deletePlanMeal) },
         text = { Text(texts.deletePlanMealHint) },
-        confirmButton = { Button(onDelete) { Text(texts.delete) } },
-        dismissButton = { TextButton(onClose) { Text(texts.cancel) } },
+        confirmButton = { MainButton(onDelete) { Text(texts.delete) } },
+        dismissButton = { QuietButton(onClose) { Text(texts.cancel) } },
     )
 }

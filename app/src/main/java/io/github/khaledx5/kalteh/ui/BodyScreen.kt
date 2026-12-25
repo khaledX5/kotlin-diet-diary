@@ -4,12 +4,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -20,6 +17,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import io.github.khaledx5.kalteh.R
 import io.github.khaledx5.kalteh.domain.BodyTest
 import io.github.khaledx5.kalteh.domain.BodyValue
 import io.github.khaledx5.kalteh.domain.Diary
@@ -42,7 +40,10 @@ private const val MAX_SLEEPS = 5
 fun SleepCard(diary: Diary, date: LocalDate, onSleep: (List<Sleep>) -> Unit) {
     val texts = LocalTexts.current
     val sleeps = diary.day(date).sleep
-    Section(if (sleeps.isEmpty()) texts.sleep else texts.slept(sleeps.sumOf { it.minutes })) {
+    Section(
+        if (sleeps.isEmpty()) texts.sleep else texts.slept(sleeps.sumOf { it.minutes }),
+        sticker = { StickerArt(R.drawable.sticker_moon, STICKER_SIZE) },
+    ) {
         CountStepper(texts.sleepCount, sleeps.size, 0..MAX_SLEEPS) { count ->
             onSleep(if (count < sleeps.size) sleeps.take(count) else sleeps + newSleep(diary, date, sleeps))
         }
@@ -64,14 +65,17 @@ fun WeightAndNote(model: AppViewModel, diary: Diary, date: LocalDate, onBody: ()
     val day = diary.day(date)
     var note by remember(date) { mutableStateOf(day.note) }
     val last = diary.lastWeight(date.minusDays(1))
-    Section(texts.weightAndNotes) {
+    Section(texts.weightAndNotes, sticker = { StickerArt(R.drawable.sticker_scale, STICKER_SIZE) }) {
         if (diary.weightIsDue(date)) Text(texts.weightDue, color = MaterialTheme.colorScheme.tertiary)
         key(date) {
             DayWeight(day.weight, last) { model.changeDay(date) { d -> d.copy(weight = it) } }
         }
         last?.let { Text(texts.weightBefore(it, day.weight), color = MaterialTheme.colorScheme.onSurfaceVariant) }
         if (day.body.isNotEmpty()) Text(texts.bodyLine(day.body))
-        OutlinedButton(onBody) { Text(if (day.body.isEmpty()) texts.addBodyTest else texts.editBodyTest) }
+        val isNew = day.body.isEmpty()
+        LineButton(onBody, icon = if (isNew) R.drawable.ic_add else R.drawable.ic_edit) {
+            Text(if (isNew) texts.addBodyTest else texts.editBodyTest)
+        }
         OutlinedTextField(
             note,
             {
@@ -92,8 +96,8 @@ private fun DayWeight(saved: Double?, last: Double?, onWeight: (Double?) -> Unit
     if (saved != null && !changing) {
         Text(texts.weight(saved), style = MaterialTheme.typography.headlineSmall)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton({ changing = true }) { Text(texts.changeWeight) }
-            TextButton({ onWeight(null) }) { Text(texts.removeWeight) }
+            LineButton({ changing = true }, icon = R.drawable.ic_edit) { Text(texts.changeWeight) }
+            QuietButton({ onWeight(null) }, isDanger = true) { Text(texts.removeWeight) }
         }
         return
     }
@@ -101,14 +105,14 @@ private fun DayWeight(saved: Double?, last: Double?, onWeight: (Double?) -> Unit
     var valid by rememberSaveable { mutableStateOf(true) }
     WeightStepper(typed, last, { valid = it }) { typed = it }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Button(
+        MainButton(
             {
                 onWeight(typed)
                 changing = false
             },
             enabled = valid && typed != null,
         ) { Text(texts.saveWeight) }
-        if (changing) TextButton({ changing = false }) { Text(texts.cancel) }
+        if (changing) QuietButton({ changing = false }) { Text(texts.cancel) }
     }
 }
 
@@ -175,7 +179,7 @@ fun BodyScreen(model: AppViewModel, diary: Diary, openedOn: LocalDate, today: Lo
                     values = if (it == null) values - value else values + (value to it)
                 }
             }
-            if (values.isNotEmpty()) TextButton({ values = emptyMap() }) { Text(texts.clearNumbers) }
+            if (values.isNotEmpty()) QuietButton({ values = emptyMap() }) { Text(texts.clearNumbers) }
         }
     }
 }

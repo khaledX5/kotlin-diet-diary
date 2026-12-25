@@ -1,6 +1,6 @@
 package io.github.khaledx5.kalteh.domain
 
-private const val CURRENT_SCHEMA = 1
+private const val CURRENT_SCHEMA = 2
 private const val UNKNOWN_START = "12:00"
 private val answeredTrays = setOf("pizza", "roqaq", "goulash", "samosa")
 
@@ -8,7 +8,9 @@ private val answeredTrays = setOf("pizza", "roqaq", "goulash", "samosa")
 fun Diary.migrated(): Diary = if (schema >= CURRENT_SCHEMA) {
     this
 } else {
-    copy(plan = plan.migrated(), previousPlan = previousPlan?.migrated(), schema = CURRENT_SCHEMA)
+    val old = if (schema == 0) copy(plan = plan.migrated(), previousPlan = previousPlan?.migrated()) else this
+    // A doctor's plan is typed in the same app, so its ids tell nothing.
+    old.copy(plan = if (doctor == null) old.plan.markedByIds() else old.plan, schema = CURRENT_SCHEMA)
 }
 
 /** Version 0 had no real meal times, and the tray amounts waited for the doctor. */
@@ -26,7 +28,7 @@ private fun Plan.migrated(): Plan {
     }
 }
 
-private fun Plan.mapFoods(change: (Food) -> Food) = copy(
+internal fun Plan.mapFoods(change: (Food) -> Food) = copy(
     meals = meals.map { meal ->
         meal.copy(
             variants = meal.variants.map { variant ->

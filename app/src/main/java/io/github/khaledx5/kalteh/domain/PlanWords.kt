@@ -39,5 +39,7 @@ internal val englishPlanWords = mapOf(
     "ربع" to "A quarter", "5 قطع وسط" to "5 medium", "3 وسط" to "3 medium", "علبة" to "1 cup",
     "نص كوب" to "Half a cup", "كبشة" to "A handful", "مج" to "A mug",
     "6 لارج أو 1 وسط كاملة" to "6 large slices or 1 medium",
+    "رغيف" to "loaves", "م.ك" to "tbsp", "م.ص" to "tsp", "شريحة" to "slices", "قطع" to "pieces", "قطعة" to "pieces",
+    "قطع وسط" to "medium", "وسط" to "medium", "كوب" to "cup", "لارج" to "large slices",
     "6 قطع" to "6 pieces", "9 قطع" to "9 pieces", "12 قطعة" to "12 pieces",
 )

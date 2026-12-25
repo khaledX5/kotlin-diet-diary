@@ -9,9 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -21,7 +19,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import io.github.khaledx5.kalteh.R
 import io.github.khaledx5.kalteh.domain.Activity
 import io.github.khaledx5.kalteh.domain.Analysis
 import io.github.khaledx5.kalteh.domain.Diary
@@ -110,9 +110,9 @@ fun AnalysisScreen(diary: Diary, today: LocalDate, onChange: ((Diary) -> Diary) 
 fun PeriodBar(title: String, canGoOn: Boolean, onMove: (Long) -> Unit) {
     val texts = LocalTexts.current
     Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-        TextButton({ onMove(-1) }) { Text(texts.dayBefore) }
-        Text(title, style = MaterialTheme.typography.titleMedium)
-        TextButton({ onMove(1) }, enabled = canGoOn) { Text(texts.dayAfter) }
+        StickerButton(texts.dayBefore, Towards.START) { onMove(-1) }
+        Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+        StickerButton(texts.dayAfter, Towards.END, enabled = canGoOn) { onMove(1) }
     }
 }
 
@@ -187,7 +187,7 @@ private fun BurnedSection(
     val texts = LocalTexts.current
     if (burned == null) {
         Text(texts.needBodyTest)
-        OutlinedButton(onBody) { Text(texts.addBodyTest) }
+        LineButton(onBody, icon = R.drawable.ic_add) { Text(texts.addBodyTest) }
         return@Section
     }
     Text(texts.aboutCalories(burned), style = MaterialTheme.typography.headlineSmall)
@@ -211,13 +211,13 @@ fun FoodCaloriesSection(diary: Diary, result: Analysis, onChange: ((Diary) -> Di
             Text(texts.askCalories)
             asked.forEach { FoodCalories(diary, it, onChange) }
         }
-        TextButton({ all = !all }) { Text(if (all) texts.hideFoods else texts.editFoods) }
+        QuietButton({ all = !all }) { Text(if (all) texts.hideFoods else texts.editFoods) }
         if (!all) return@Section
         Text(texts.portionsHint, color = MaterialTheme.colorScheme.onSurfaceVariant)
         val known = result.foods - asked.toSet()
         known.forEach { key(it.key) { FoodCalories(diary, it, onChange) } }
         if (known.any { it.key in diary.calories }) {
-            TextButton({ onChange { it.withEstimates(known) } }) { Text(texts.backToEstimates) }
+            QuietButton({ onChange { it.withEstimates(known) } }) { Text(texts.backToEstimates) }
         }
     }
 }

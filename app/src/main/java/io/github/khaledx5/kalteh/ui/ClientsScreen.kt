@@ -9,14 +9,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -28,6 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import io.github.khaledx5.kalteh.R
 import io.github.khaledx5.kalteh.domain.Client
 import io.github.khaledx5.kalteh.domain.Practice
 import io.github.khaledx5.kalteh.domain.Subscription
@@ -63,7 +61,7 @@ fun ClientsScreen(
         item {
             Text(words.clients, Modifier.padding(top = 16.dp), style = MaterialTheme.typography.headlineMedium)
         }
-        item { Button(onAdd, Modifier.fillMaxWidth()) { Text(words.addClient) } }
+        item { MainButton(onAdd, Modifier.fillMaxWidth(), icon = R.drawable.ic_add) { Text(words.addClient) } }
         if (searching) {
             item {
                 OutlinedTextField(
@@ -116,7 +114,7 @@ fun NameAndRenewal(model: AppViewModel, client: Client, today: LocalDate) {
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
-        FilledTonalButton({ renewing = true }) { Text(words.renew) }
+        SoftButton({ renewing = true }) { Text(words.renew) }
     }
     if (renewing) {
         RenewDialog(client, today, { renewing = false }) { end ->
@@ -158,8 +156,8 @@ private fun RenewDialog(client: Client, today: LocalDate, onClose: () -> Unit, o
                 Text(words.newEnd(end), style = MaterialTheme.typography.titleSmall)
             }
         },
-        confirmButton = { Button({ onRenew(end) }) { Text(words.renew) } },
-        dismissButton = { TextButton(onClose) { Text(texts.cancel) } },
+        confirmButton = { MainButton({ onRenew(end) }) { Text(words.renew) } },
+        dismissButton = { QuietButton(onClose) { Text(texts.cancel) } },
     )
 }
 
@@ -222,7 +220,7 @@ fun ConfirmDelete(title: String, hint: String, onClose: () -> Unit, onDelete: ()
         onDismissRequest = onClose,
         title = { Text(title) },
         text = { Text(hint) },
-        confirmButton = { Button(onDelete) { Text(texts.delete) } },
-        dismissButton = { TextButton(onClose) { Text(texts.cancel) } },
+        confirmButton = { MainButton(onDelete) { Text(texts.delete) } },
+        dismissButton = { QuietButton(onClose) { Text(texts.cancel) } },
     )
 }

@@ -51,7 +51,7 @@ class DoctorTexts(private val texts: Texts) {
     // Clients
     val tabClients = t("المهتمين", "Clients")
     val clients = t("المهتمين بصحتهم", "Your clients")
-    val addClient = t("+ مهتم بصحته جديد", "+ New client")
+    val addClient = t("مهتم بصحته جديد", "New client")
     val newClient = t("مهتم بصحته جديد", "New client")
     val editClient = t("عدّل البيانات", "Edit the details")
     val clientName = t("اسم المهتم بصحته", "Client's name")
@@ -139,7 +139,7 @@ class DoctorTexts(private val texts: Texts) {
         "اعمل الخطة مرة واحدة، وابدأ منها لأي حد. تعديلها هنا مابيغيّرش خطط اتعملت منها.",
         "Make a plan once and start from it for anyone. Changing it here leaves the plans made from it alone.",
     )
-    val addReady = t("+ خطة جاهزة جديدة", "+ New ready plan")
+    val addReady = t("خطة جاهزة جديدة", "New ready plan")
     val readyName = t("اسم الخطة", "Name of the plan")
     val deleteReady = t("امسح الخطة الجاهزة", "Delete this ready plan")
     val deleteReadyHint = t("الخطط اللي اتعملت منها هتفضل زي ما هي.", "Plans that were made from it stay.")
@@ -147,7 +147,7 @@ class DoctorTexts(private val texts: Texts) {
     fun meals(count: Int) = t("عدد الوجبات: $count", "Meals: $count")
 
     // Writing foods faster
-    val manyFoods = t("+ كذا صنف مرة واحدة", "+ Many foods at once")
+    val manyFoods = t("كذا صنف مرة واحدة", "Many foods at once")
     val manyFoodsHint = t("كل صنف في سطر، زي:\nعيش بلدي: نص رغيف", "One food a line, such as:\nBread: half a loaf")
     val add = t("ضيف", "Add")
 

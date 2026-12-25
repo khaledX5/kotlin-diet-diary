@@ -6,12 +6,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -20,6 +17,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import io.github.khaledx5.kalteh.R
 import io.github.khaledx5.kalteh.domain.Diary
 import io.github.khaledx5.kalteh.domain.Dose
 import io.github.khaledx5.kalteh.domain.DoseUnit
@@ -84,10 +82,10 @@ fun MedicinesCard(model: AppViewModel, diary: Diary, date: LocalDate, today: Loc
         others.forEach { (key, log) ->
             Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
                 Text(texts.takenLine(log), Modifier.weight(1f), MaterialTheme.colorScheme.onSurfaceVariant)
-                TextButton({ model.changeDay(date) { it.withoutDose(key) } }) { Text(texts.delete) }
+                QuietButton({ model.changeDay(date) { it.withoutDose(key) } }, isDanger = true) { Text(texts.delete) }
             }
         }
-        OutlinedButton({ onOpen(newId()) }) { Text(texts.addMedicine) }
+        LineButton({ onOpen(newId()) }, icon = R.drawable.ic_add) { Text(texts.addMedicine) }
     }
 }
 
@@ -109,7 +107,13 @@ private fun DoseRow(dose: Dose, late: Boolean, onOpen: () -> Unit, onToggle: () 
             )
             if (dose.medicine.note.isNotBlank()) Text(dose.medicine.note, style = MaterialTheme.typography.bodySmall)
         }
-        if (dose.taken == null) Button(onToggle) { Text(texts.takeIt) } else TextButton(onToggle) { Text(texts.undo) }
+        if (dose.taken ==
+            null
+        ) {
+            MainButton(onToggle, icon = R.drawable.ic_check) { Text(texts.takeIt) }
+        } else {
+            QuietButton(onToggle, icon = R.drawable.ic_undo) { Text(texts.undo) }
+        }
     }
 }
 
@@ -127,7 +131,7 @@ fun MedicineList(medicines: List<Medicine>, onOpen: (String) -> Unit) {
                 Text(texts.schedule(medicine), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        OutlinedButton({ onOpen(newId()) }) { Text(texts.addMedicine) }
+        LineButton({ onOpen(newId()) }, icon = R.drawable.ic_add) { Text(texts.addMedicine) }
     }
 }
 

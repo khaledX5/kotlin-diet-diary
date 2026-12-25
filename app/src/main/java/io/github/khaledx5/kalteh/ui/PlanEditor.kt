@@ -9,14 +9,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -26,6 +23,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import io.github.khaledx5.kalteh.R
 import io.github.khaledx5.kalteh.domain.Food
 import io.github.khaledx5.kalteh.domain.Plan
 import io.github.khaledx5.kalteh.domain.Practice
@@ -47,7 +45,7 @@ fun PlanEditor(plan: Plan, onPlan: ((Plan) -> Plan) -> Unit, onMeal: (String) ->
         Text(texts.tapToEdit, color = MaterialTheme.colorScheme.onSurfaceVariant)
         PlanList(plan, onMeal) { place, food -> editing = place to food }
     }
-    OutlinedButton({ onMeal(newId()) }, Modifier.fillMaxWidth()) { Text(texts.addPlanMeal) }
+    LineButton({ onMeal(newId()) }, Modifier.fillMaxWidth(), icon = R.drawable.ic_add) { Text(texts.addPlanMeal) }
     AdviceSection(plan.notes) { notes -> onPlan { it.copy(notes = notes) } }
     RulesSection(plan.rules) { rules -> onPlan { it.copy(rules = rules) } }
     editing?.let { (place, food) ->
@@ -90,7 +88,7 @@ fun ReadyPlansScreen(model: AppViewModel, practice: Practice, onOpen: (String) -
         item { Text(words.tabReady, Modifier.padding(top = 16.dp), style = MaterialTheme.typography.headlineMedium) }
         item { Text(words.readyHint) }
         item {
-            Button({
+            MainButton({
                 val ready = ReadyPlan(newId(), "")
                 model.changePractice { it.withReadyPlan(ready) }
                 onOpen(ready.id)
@@ -135,7 +133,7 @@ fun ReadyPlanScreen(model: AppViewModel, ready: ReadyPlan, onBack: () -> Unit, o
             singleLine = true,
         )
         PlanEditor(ready.plan, { edit -> change { it.copy(plan = edit(it.plan)) } }, onMeal)
-        TextButton({ deleting = true }) { Text(words.deleteReady, color = MaterialTheme.colorScheme.tertiary) }
+        QuietButton({ deleting = true }, isDanger = true) { Text(words.deleteReady) }
     }
     if (deleting) {
         ConfirmDelete(words.deleteReady, words.deleteReadyHint, { deleting = false }) {

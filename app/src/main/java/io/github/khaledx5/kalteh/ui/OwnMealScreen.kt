@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -16,11 +15,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import io.github.khaledx5.kalteh.R
 import io.github.khaledx5.kalteh.domain.Diary
 import io.github.khaledx5.kalteh.domain.diaryTime
 import io.github.khaledx5.kalteh.domain.ownMealLog
 import io.github.khaledx5.kalteh.domain.usualOwnFoods
 import io.github.khaledx5.kalteh.domain.usualOwnNames
+import io.github.khaledx5.kalteh.domain.usualOwnNotes
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -36,6 +37,8 @@ fun OwnMealScreen(model: AppViewModel, diary: Diary, date: LocalDate, id: String
     val usual = remember { diary.usualOwnFoods(date) }
     var name by remember { mutableStateOf(saved?.mealName ?: texts.snack) }
     var foods by remember { mutableStateOf(saved?.foods.orEmpty().associate { it.name to it.count }) }
+    val usualNotes = remember { diary.usualOwnNotes(date) }
+    var note by remember { mutableStateOf(saved?.notes?.firstOrNull()?.text.orEmpty()) }
     var typed by remember { mutableStateOf("") }
     var time by remember {
         mutableStateOf(saved?.let { LocalDateTime.parse(it.time) } ?: diaryTime(date, LocalTime.now()))
@@ -47,7 +50,7 @@ fun OwnMealScreen(model: AppViewModel, diary: Diary, date: LocalDate, id: String
         withTyped.isNotEmpty(),
         {
             // A food still in the field was meant to be saved too.
-            val log = ownMealLog(name.trim().ifEmpty { texts.snack }, withTyped, time.toString())
+            val log = ownMealLog(name.trim().ifEmpty { texts.snack }, withTyped, time.toString(), note)
             model.changeDay(date) { it.copy(meals = it.meals + (id to log)) }
             onDone()
         },
@@ -56,6 +59,7 @@ fun OwnMealScreen(model: AppViewModel, diary: Diary, date: LocalDate, id: String
             model.changeDay(date) { it.copy(meals = it.meals - id) }
             onDone()
         },
+        art = titleArt(null, ownMealLog(name, foods, time.toString()).foods),
     ) {
         Section(texts.mealName) {
             OutlinedTextField(name, { name = it }, Modifier.fillMaxWidth(), singleLine = true)
@@ -80,11 +84,15 @@ fun OwnMealScreen(model: AppViewModel, diary: Diary, date: LocalDate, id: String
                     typed = ""
                 }
             }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 usual.filter { it !in foods }.forEach { food ->
-                    OutlinedButton({ foods = foods + (food to 1) }) { Text("+ $food") }
+                    LineButton({ foods = foods + (food to 1) }, icon = R.drawable.ic_add) { Text(food) }
                 }
             }
+            NoteField(note, usualNotes) { note = it }
             TimeStepper(texts.whenEaten, time.toLocalTime(), TIME_STEP) { time = diaryTime(date, it) }
         }
     }

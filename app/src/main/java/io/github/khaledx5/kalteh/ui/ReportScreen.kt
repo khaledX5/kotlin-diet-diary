@@ -8,17 +8,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DatePickerState
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -109,7 +105,7 @@ private fun SendDaysSection(model: AppViewModel, diary: Diary, first: LocalDate,
     val texts = LocalTexts.current
     val context = LocalContext.current
     Section(null) {
-        FilledTonalButton({
+        SoftButton({
             val shared = diary.sharedDays(first, last, today, LocalDateTime.now())
             val text = shared?.let(::sharedDaysText).orEmpty()
             if (shared == null) {
@@ -173,9 +169,9 @@ private fun ShareBar(report: Report, tell: (String) -> Unit) {
     Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
         Text(texts.shareReport, style = MaterialTheme.typography.titleSmall)
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
-            Button({ send(ReportFormat.PICTURE) }, Modifier.weight(1f), !working) { Text(texts.asPicture) }
-            FilledTonalButton({ send(ReportFormat.PDF) }, Modifier.weight(1f), !working) { Text(texts.asPdf) }
-            OutlinedButton({
+            MainButton({ send(ReportFormat.PICTURE) }, Modifier.weight(1f), !working) { Text(texts.asPicture) }
+            SoftButton({ send(ReportFormat.PDF) }, Modifier.weight(1f), !working) { Text(texts.asPdf) }
+            LineButton({
                 copyText(context, texts.tabReport, report.text())
                 copied = true
             }, Modifier.weight(1.4f)) { Text(if (copied) texts.copied else texts.copyText, maxLines = 1) }
@@ -186,7 +182,7 @@ private fun ShareBar(report: Report, tell: (String) -> Unit) {
 @Composable
 fun TimeButton(label: String, time: LocalTime, modifier: Modifier, onPick: (LocalTime) -> Unit) {
     var open by remember { mutableStateOf(false) }
-    OutlinedButton({ open = true }, modifier) { Text("$label ${LocalTexts.current.clock(time)}") }
+    LineButton({ open = true }, modifier) { Text("$label ${LocalTexts.current.clock(time)}") }
     if (open) {
         TimeDialog(label, time, { open = false }) {
             onPick(it)
@@ -211,7 +207,7 @@ fun DateButton(
 ) {
     val texts = LocalTexts.current
     var open by remember { mutableStateOf(false) }
-    OutlinedButton({ open = true }, modifier) { Text("$label $written") }
+    LineButton({ open = true }, modifier) { Text("$label $written") }
     if (!open) return
     val state = remember {
         val untilLast = object : SelectableDates {
@@ -224,13 +220,13 @@ fun DateButton(
     DatePickerDialog(
         onDismissRequest = { open = false },
         confirmButton = {
-            Button({
+            MainButton({
                 state.selectedDateMillis?.let {
                     onPick(Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate())
                 }
                 open = false
             }) { Text(texts.ok) }
         },
-        dismissButton = { TextButton({ open = false }) { Text(texts.cancel) } },
+        dismissButton = { QuietButton({ open = false }) { Text(texts.cancel) } },
     ) { InAppLanguage { DatePicker(state, showModeToggle = false) } }
 }

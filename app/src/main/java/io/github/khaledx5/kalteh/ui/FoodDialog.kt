@@ -7,12 +7,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -61,12 +59,12 @@ fun FoodDialog(food: Food, onClose: () -> Unit, onDelete: (() -> Unit)? = null, 
                     Switch(pending, { pending = it })
                 }
                 onDelete?.let {
-                    TextButton(it) { Text(texts.delete, color = MaterialTheme.colorScheme.tertiary) }
+                    QuietButton(it, isDanger = true) { Text(texts.delete) }
                 }
             }
         },
         confirmButton = {
-            Button(
+            MainButton(
                 {
                     val named = name.trim()
                     // The picture was chosen for the old name.
@@ -78,6 +76,6 @@ fun FoodDialog(food: Food, onClose: () -> Unit, onDelete: (() -> Unit)? = null, 
                 enabled = name.isNotBlank() && amount.isNotBlank(),
             ) { Text(texts.save) }
         },
-        dismissButton = { TextButton(onClose) { Text(texts.cancel) } },
+        dismissButton = { QuietButton(onClose) { Text(texts.cancel) } },
     )
 }

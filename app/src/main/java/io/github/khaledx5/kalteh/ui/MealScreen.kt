@@ -1,7 +1,5 @@
 package io.github.khaledx5.kalteh.ui
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -13,15 +11,11 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -29,17 +23,20 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import io.github.khaledx5.kalteh.domain.Diary
+import io.github.khaledx5.kalteh.domain.Food
 import io.github.khaledx5.kalteh.domain.Meal
 import io.github.khaledx5.kalteh.domain.MealLog
 import io.github.khaledx5.kalteh.domain.Picks
 import io.github.khaledx5.kalteh.domain.SlotState
 import io.github.khaledx5.kalteh.domain.diaryTime
 import io.github.khaledx5.kalteh.domain.mealLog
+import io.github.khaledx5.kalteh.domain.measure
+import io.github.khaledx5.kalteh.domain.number
 import io.github.khaledx5.kalteh.domain.slotStates
 import io.github.khaledx5.kalteh.domain.suggest
+import io.github.khaledx5.kalteh.domain.usualNotes
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -47,7 +44,7 @@ import java.time.LocalTime
 private const val MEAL_TIME_STEP = 5
 
 private fun picksOf(log: MealLog?): Picks =
-    log?.foods.orEmpty().groupBy { it.slotId }.mapValues { (_, foods) -> foods.associate { it.foodId to it.count } }
+    log?.foods.orEmpty().groupBy { it.slotId }.mapValues { (_, foods) -> foods.associate { it.foodId to it.number } }
 
 @Composable
 fun MealScreen(model: AppViewModel, diary: Diary, date: LocalDate, meal: Meal, onDone: () -> Unit) {
@@ -59,10 +56,11 @@ fun MealScreen(model: AppViewModel, diary: Diary, date: LocalDate, meal: Meal, o
     var own by remember { mutableStateOf(picksOf(saved)) }
     var picks by remember { mutableStateOf(own) }
     var other by remember { mutableStateOf(saved?.other.orEmpty()) }
+    var notes by remember { mutableStateOf(saved?.notes.orEmpty().associate { it.slotId to it.text }) }
     var ready by remember { mutableStateOf(saved?.ready ?: false) }
     var pickedTime by remember { mutableStateOf(saved?.let { LocalDateTime.parse(it.time) }) }
     val shownTime = pickedTime ?: diaryTime(date, LocalTime.now())
-    val draft = mealLog(meal, variant, picks, shownTime.toString(), other, ready)
+    val draft = mealLog(meal, variant, picks, shownTime.toString(), other, ready, notes)
 
     Column(Modifier.fillMaxSize().imePadding()) {
         Column(
@@ -70,8 +68,8 @@ fun MealScreen(model: AppViewModel, diary: Diary, date: LocalDate, meal: Meal, o
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                Text(texts.plan(meal.name), style = MaterialTheme.typography.headlineMedium)
-                TextButton(onDone) { Text(texts.back) }
+                TitleSticker(texts.plan(meal.name), Modifier.weight(1f), titleArt(variant, draft.foods))
+                BackButton(onDone)
             }
             if (meal.variants.size > 1) {
                 Choices(meal.variants.map { texts.plan(it.name) }, meal.variants.indexOf(variant)) {
@@ -80,13 +78,17 @@ fun MealScreen(model: AppViewModel, diary: Diary, date: LocalDate, meal: Meal, o
                     picks = emptyMap()
                 }
             }
-            FilledTonalButton({ picks = suggest(diary, date, variant, own) }, Modifier.fillMaxWidth()) {
+            SoftButton({ picks = suggest(diary, date, variant, own) }, Modifier.fillMaxWidth()) {
                 Text(if (picks == own) texts.suggest else texts.suggestAgain)
             }
             slotStates(variant, picks).forEach { state ->
-                SlotPicker(state, picks[state.slot.id].orEmpty()) { foodId, count ->
-                    picks = picks + (state.slot.id to (picks[state.slot.id].orEmpty() + (foodId to count)))
-                    own = own + (state.slot.id to picks.getValue(state.slot.id))
+                val slot = state.slot
+                val usual = remember(slot) { diary.usualNotes(slot, date) }
+                SlotPicker(state, picks[slot.id].orEmpty(), {
+                    NoteField(notes[slot.id].orEmpty(), usual) { notes = notes + (slot.id to it) }
+                }) { picked ->
+                    picks = picks + (slot.id to picked)
+                    own = own + (slot.id to picked)
                 }
             }
             Section(texts.details) {
@@ -104,23 +106,23 @@ fun MealScreen(model: AppViewModel, diary: Diary, date: LocalDate, meal: Meal, o
                     pickedTime = diaryTime(date, it)
                 }
                 if (saved != null) {
-                    TextButton({
+                    QuietButton({
                         model.changeDay(date) { it.copy(meals = it.meals - meal.id) }
                         onDone()
-                    }) { Text(texts.deleteMeal, color = MaterialTheme.colorScheme.tertiary) }
+                    }, isDanger = true) { Text(texts.deleteMeal) }
                 }
             }
         }
         Surface(color = MaterialTheme.colorScheme.surfaceContainer, shadowElevation = 8.dp) {
             Column(Modifier.fillMaxWidth().padding(16.dp, 10.dp)) {
                 MealStatus(draft)
-                Button(
+                MainButton(
                     {
                         model.changeDay(date) { it.copy(meals = it.meals + (meal.id to draft)) }
                         onDone()
                     },
                     Modifier.fillMaxWidth(),
-                    enabled = draft.foods.isNotEmpty() || draft.other.isNotBlank(),
+                    enabled = draft.foods.isNotEmpty() || draft.other.isNotBlank() || draft.notes.isNotEmpty(),
                 ) { Text(texts.saveMeal) }
             }
         }
@@ -131,19 +133,25 @@ fun MealScreen(model: AppViewModel, diary: Diary, date: LocalDate, meal: Meal, o
 @Composable
 fun Choices(names: List<String>, selected: Int, onPick: (Int) -> Unit) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        names.forEachIndexed { i, name -> FilterChip(i == selected, { onPick(i) }, { Text(name) }) }
+        names.forEachIndexed { i, name -> ChoiceChip(i == selected, { onPick(i) }, name) }
     }
 }
 
+/** The food is picked by its name alone; how much of it comes after, beside what the plan says. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun SlotPicker(state: SlotState, picked: Map<String, Int>, onCount: (String, Int) -> Unit) {
+private fun SlotPicker(
+    state: SlotState,
+    picked: Map<String, Double>,
+    note: @Composable () -> Unit,
+    onPicked: (Map<String, Double>) -> Unit,
+) {
     val texts = LocalTexts.current
     val slot = state.slot
     val hint = when {
         state.over -> texts.tooMuch
         state.left == 0 -> texts.done
-        slot.need == 1 -> texts.pickOne
+        slot.need == 1 -> if (state.got > 0) texts.lessThanPlanned else texts.pickOne
         slot.options.any { it.points == slot.need } -> texts.pickOneOrFill(state.left)
         else -> texts.leftOf(state.left, slot.need)
     }
@@ -157,42 +165,27 @@ private fun SlotPicker(state: SlotState, picked: Map<String, Int>, onCount: (Str
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             slot.options.forEach { food ->
-                val count = picked[food.id] ?: 0
-                FoodPill(
-                    texts.plan(food.name),
-                    texts.plan(food.amount) + if (food.pending) texts.waitsForDoctor else "",
-                    count,
-                ) { onCount(food.id, it) }
+                val isPicked = food.id in picked
+                ChoiceChip(isPicked, {
+                    onPicked(if (isPicked) picked - food.id else picked + (food.id to measure(food.amount).low))
+                }, texts.plan(food.name))
             }
         }
+        slot.options.forEach { food ->
+            picked[food.id]?.let { number -> AmountStepper(food, number) { onPicked(picked + (food.id to it)) } }
+        }
+        note()
     }
 }
 
-/** Tapping the food or + adds one, − takes one off. */
 @Composable
-private fun FoodPill(name: String, amount: String, count: Int, onCount: (Int) -> Unit) {
+private fun AmountStepper(food: Food, number: Double, onNumber: (Double) -> Unit) {
     val texts = LocalTexts.current
-    val colors = MaterialTheme.colorScheme
-    val picked = count > 0
-    Surface(
-        shape = MaterialTheme.shapes.small,
-        color = if (picked) colors.secondaryContainer else Color.Transparent,
-        border = if (picked) null else BorderStroke(1.dp, colors.outlineVariant),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(
-                Modifier.weight(1f, fill = false).clickable { onCount(count + 1) }
-                    .padding(start = 14.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
-            ) {
-                Text(name, style = MaterialTheme.typography.labelLarge)
-                Text(amount, style = MaterialTheme.typography.bodySmall)
-            }
-            val button = if (picked) colors.surfaceContainer else colors.secondaryContainer
-            if (picked) {
-                StepButton("−", texts.less(name), container = button) { onCount(count - 1) }
-                Text("$count", Modifier.padding(horizontal = 4.dp), style = MaterialTheme.typography.titleMedium)
-            }
-            StepButton("+", texts.more(name), container = button) { onCount(count + 1) }
-        }
-    }
+    val planned = measure(food.amount)
+    Stepper(
+        texts.plan(food.name),
+        texts.amount(planned, number),
+        canLower = number > planned.step,
+        hint = texts.planned(food) + if (food.pending) texts.waitsForDoctor else "",
+    ) { onNumber(number + it * planned.step) }
 }

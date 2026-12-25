@@ -6,16 +6,13 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -26,10 +23,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import io.github.khaledx5.kalteh.R
 import io.github.khaledx5.kalteh.domain.Diary
 import io.github.khaledx5.kalteh.domain.Food
 import io.github.khaledx5.kalteh.domain.Plan
 import io.github.khaledx5.kalteh.domain.SentPlan
+import io.github.khaledx5.kalteh.domain.addedByHand
 import io.github.khaledx5.kalteh.domain.newPlanPrompt
 import io.github.khaledx5.kalteh.domain.parseNewPlan
 import io.github.khaledx5.kalteh.domain.parsePlan
@@ -39,6 +38,7 @@ import io.github.khaledx5.kalteh.domain.replaced
 import io.github.khaledx5.kalteh.domain.ruleLines
 import io.github.khaledx5.kalteh.domain.sampleDay
 import io.github.khaledx5.kalteh.domain.updatePrompt
+import io.github.khaledx5.kalteh.domain.withAddedByHand
 import java.time.LocalDate
 
 private const val NO_WAY = -1
@@ -86,7 +86,8 @@ fun PlanScreen(
     }
     offer?.takeIf { !it.isChange }?.let {
         val replaces = texts.replacesPlan.takeIf { diary.plan.meals.isNotEmpty() }
-        PlanPreview(it.plan, texts.checkPlanHint, replaces, { offer = null }) { use(it.plan) }
+        val kept = diary.plan.addedByHand(texts)
+        PlanPreview(it.plan, texts.checkPlanHint, replaces, { offer = null }, kept) { use(it.plan) }
         return
     }
     Column(
@@ -94,7 +95,11 @@ fun PlanScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (diary.settings.tracking.medicine) MedicineList(diary.medicines, onMedicine)
-        if (diary.settings.tracking.food) FoodPlan(model, diary, today, onPlanMeal) { offer = it }
+        if (diary.settings.tracking.food) {
+            FoodPlan(model, diary, today, onPlanMeal) {
+                offer = it.copy(plan = it.plan.withAddedByHand(diary.plan))
+            }
+        }
     }
     offer?.takeIf { it.isChange }?.let { (plan) ->
         ChangesDialog(planChanges(diary.plan, plan, texts), { offer = null }) { use(plan) }
@@ -120,7 +125,9 @@ private fun FoodPlan(
     diary.previousPlan?.let { old ->
         Section(null) {
             Text(texts.lastChange(diary.planDate))
-            TextButton({ onOffer(Offer(old, isChange = hasPlan)) }) { Text(texts.restorePlan) }
+            QuietButton({
+                onOffer(Offer(old, isChange = hasPlan))
+            }, icon = R.drawable.ic_undo) { Text(texts.restorePlan) }
         }
     }
     if (hasPlan) {
@@ -128,7 +135,9 @@ private fun FoodPlan(
         PlanNotes(diary.plan.notes)
         Text(texts.tapToEdit, color = MaterialTheme.colorScheme.onSurfaceVariant)
         PlanList(diary.plan, onPlanMeal) { place, food -> editing = place to food }
-        OutlinedButton({ onPlanMeal(newId()) }) { Text(texts.addPlanMeal) }
+        LineButton({
+            onPlanMeal(newId())
+        }, Modifier.fillMaxWidth(), icon = R.drawable.ic_add) { Text(texts.addPlanMeal) }
     }
     editing?.let { (place, food) ->
         FoodDialog(food, { editing = null }) { changed ->
@@ -156,15 +165,17 @@ private fun AddPlanSection(model: AppViewModel, diary: Diary, onWrite: () -> Uni
                 }
                 val context = LocalContext.current
                 Text(texts.doctor.linkHint)
-                Button({ model.readLink(clipboardText(context)) }) { Text(texts.doctor.pasteLink) }
+                MainButton({
+                    model.readLink(clipboardText(context))
+                }, icon = R.drawable.ic_paste) { Text(texts.doctor.pasteLink) }
                 Text(texts.fileHint)
                 // Chat apps save the file under all kinds of types, so none is left out here.
-                FilledTonalButton({ pick.launch(arrayOf("*/*")) }) { Text(texts.pickFile) }
+                SoftButton({ pick.launch(arrayOf("*/*")) }, icon = R.drawable.ic_file) { Text(texts.pickFile) }
             }
 
             WRITTEN -> {
                 Text(texts.writeHint)
-                Button(onWrite) { Text(texts.addPlanMeal) }
+                MainButton(onWrite, icon = R.drawable.ic_add) { Text(texts.addPlanMeal) }
             }
         }
     }
@@ -181,7 +192,7 @@ fun PlanFromPhoto(model: AppViewModel, current: Plan, onOffer: (Offer) -> Unit) 
     PhotoReading(model, PhotoKind.PLAN, prompt, texts.stepPhoto, texts.pasteAnswer) { answer ->
         (if (isChange) parsePlan(answer, texts) else parseNewPlan(answer, texts)).fold(
             {
-                if (planChanges(current, it, texts).isEmpty()) {
+                if (planChanges(current, it.withAddedByHand(current), texts).isEmpty()) {
                     model.tell(texts.noChanges)
                 } else {
                     onOffer(Offer(it, isChange))
@@ -198,11 +209,11 @@ private fun SharePlanSection(model: AppViewModel) {
     val context = LocalContext.current
     Section(null) {
         Text(texts.sharePlanHint)
-        FilledTonalButton({
+        SoftButton({
             model.writeFile(PLAN_FILE, { planFileText(SentPlan(model.diary.value.plan)) }) {
                 shareFiles(context, listOf(it), JSON_MIME, texts.sharePlan)
             }
-        }) { Text(texts.sharePlan) }
+        }, icon = R.drawable.ic_share) { Text(texts.sharePlan) }
     }
 }
 
@@ -212,12 +223,23 @@ fun PlanNotes(notes: List<String>) {
     Section(LocalTexts.current.planNotes) { notes.forEach { Text("• $it") } }
 }
 
+@Composable
+fun KeptByHand(kept: List<String>) {
+    if (kept.isEmpty()) return
+    Section(LocalTexts.current.keptByHand) { kept.forEach { Text("• $it") } }
+}
+
 /** Without [onMeal] and [onFood] it is only for reading. */
 @Composable
 fun PlanList(plan: Plan, onMeal: ((String) -> Unit)?, onFood: ((FoodPlace, Food) -> Unit)?) {
     val texts = LocalTexts.current
     plan.meals.forEachIndexed { m, meal ->
-        Section("${texts.plan(meal.name)}: ${texts.mealTime(meal)}") {
+        val edit = onMeal?.let { open ->
+            @Composable {
+                SoftButton({ open(meal.id) }, icon = R.drawable.ic_edit) { Text(texts.edit) }
+            }
+        }
+        Section("${texts.plan(meal.name)}: ${texts.mealTime(meal)}", sticker = edit) {
             meal.variants.forEachIndexed { v, variant ->
                 if (meal.variants.size > 1) Text(texts.plan(variant.name), style = MaterialTheme.typography.titleSmall)
                 variant.slots.forEachIndexed { s, slot ->
@@ -227,20 +249,27 @@ fun PlanList(plan: Plan, onMeal: ((String) -> Unit)?, onFood: ((FoodPlace, Food)
                     }
                 }
             }
-            onMeal?.let { TextButton({ it(meal.id) }) { Text(texts.edit) } }
         }
     }
 }
 
 /** The whole plan as it will look, before it takes the place of another. */
 @Composable
-fun PlanPreview(plan: Plan, hint: String, replaces: String?, onClose: () -> Unit, onUse: () -> Unit) {
+fun PlanPreview(
+    plan: Plan,
+    hint: String,
+    replaces: String?,
+    onClose: () -> Unit,
+    kept: List<String> = emptyList(),
+    onUse: () -> Unit,
+) {
     val texts = LocalTexts.current
     val sample = remember(plan) { sampleDay(plan) }
     BackHandler(onBack = onClose)
     FormScreen(texts.checkPlan, onClose, canSave = true, onUse) {
         Text(hint)
         replaces?.let { Text(it, color = MaterialTheme.colorScheme.tertiary) }
+        KeptByHand(kept)
         DayPlate(plan.meals, sample, onMeal = null)
         PlanNotes(plan.notes)
         PlanList(plan, onMeal = null, onFood = null)
@@ -259,7 +288,7 @@ private fun ChangesDialog(changes: List<String>, onClose: () -> Unit, onUse: () 
                 changes.forEach { Text(it) }
             }
         },
-        confirmButton = { Button(onUse) { Text(texts.apply) } },
-        dismissButton = { TextButton(onClose) { Text(texts.cancel) } },
+        confirmButton = { MainButton(onUse) { Text(texts.apply) } },
+        dismissButton = { QuietButton(onClose) { Text(texts.cancel) } },
     )
 }

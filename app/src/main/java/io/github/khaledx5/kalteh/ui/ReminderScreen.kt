@@ -18,14 +18,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -37,6 +33,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import io.github.khaledx5.kalteh.R
 import io.github.khaledx5.kalteh.domain.Diary
 import io.github.khaledx5.kalteh.domain.Reminder
 import io.github.khaledx5.kalteh.domain.texts
@@ -73,8 +70,8 @@ fun RemindersSection(diary: Diary, onChange: ((Diary) -> Diary) -> Unit, onOpen:
                 Switch(reminder.on, { on -> onChange { it.withReminder(reminder.copy(on = on)) } })
             }
         }
-        OutlinedButton({ onOpen(newId()) }) { Text(texts.addReminder) }
-        TextButton({ openSoundSettings(context, diary) }) { Text(texts.reminderSound) }
+        LineButton({ onOpen(newId()) }, icon = R.drawable.ic_add) { Text(texts.addReminder) }
+        QuietButton({ openSoundSettings(context, diary) }) { Text(texts.reminderSound) }
     }
 }
 
@@ -100,7 +97,7 @@ fun AlarmAccess() {
     }
     if (!allowed) {
         Text(texts.remindersBlocked, color = MaterialTheme.colorScheme.tertiary)
-        Button({
+        MainButton({
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 ask.launch(Manifest.permission.POST_NOTIFICATIONS)
             } else {
@@ -109,7 +106,7 @@ fun AlarmAccess() {
         }) { Text(texts.allowReminders) }
     } else if (!exact && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         Text(texts.mayRingLate, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        FilledTonalButton({
+        SoftButton({
             val page = Intent(ACTION_REQUEST_SCHEDULE_EXACT_ALARM, "package:${context.packageName}".toUri())
             context.startActivity(page)
         }) { Text(texts.ringOnTime) }

@@ -49,15 +49,17 @@ fun Diary.withPlan(plan: Plan, today: LocalDate): Diary {
     return copy(plan = plan, planDate = today.toString(), reminders = moved)
 }
 
-/** Takes a whole other plan and keeps the one before it, to bring it back. */
-fun Diary.withNewPlan(plan: Plan, today: LocalDate) =
-    withPlan(plan, today).copy(previousPlan = this.plan.takeIf { it.meals.isNotEmpty() } ?: previousPlan)
+/** Takes a whole other plan, with what was added by hand to the one before it, which is kept to be brought back. */
+fun Diary.withNewPlan(plan: Plan, today: LocalDate) = withPlan(plan.withAddedByHand(this.plan), today).copy(
+    previousPlan =
+        this.plan.takeIf { it.meals.isNotEmpty() } ?: previousPlan,
+)
 
 /** A plan from outside. One that names its sender also says whom the days go back to. */
 fun Diary.withSentPlan(sent: SentPlan, today: LocalDate): Diary {
     val from = DoctorRef(sent.doctor, sent.client, sent.clientId).takeIf { sent.clientId.isNotEmpty() }
     // The same link again must not push out the plan before it.
-    val followed = if (sent.plan == plan) this else withNewPlan(sent.plan, today)
+    val followed = if (sent.plan.withAddedByHand(plan) == plan) this else withNewPlan(sent.plan, today)
     val tracking = if (settings.tracking.food) settings.tracking else Tracking.BOTH
     return followed.copy(
         doctor = from ?: doctor,
