@@ -66,6 +66,13 @@ fun DayLog.withDose(key: String, medicine: Medicine, time: LocalDateTime) =
 
 fun DayLog.withoutDose(key: String) = copy(doses = doses - key)
 
+/**
+ * For the build that has no medicines: only food is followed, so nothing of them shows or rings. Those that came with a
+ * backup of the full app stay in the diary, to go back with it.
+ */
+fun Diary.withoutMedicines(): Diary =
+    if (settings.tracking.medicine) copy(settings = settings.copy(tracking = Tracking.FOOD)) else this
+
 private const val HOURS_BETWEEN_NEW_TIMES = 8L
 private val firstDose = LocalTime.of(9, 0)
 

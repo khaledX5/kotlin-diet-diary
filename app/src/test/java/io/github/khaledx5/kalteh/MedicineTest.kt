@@ -1,11 +1,14 @@
 package io.github.khaledx5.kalteh
 
+import io.github.khaledx5.kalteh.data.Loaded
+import io.github.khaledx5.kalteh.data.Repository
 import io.github.khaledx5.kalteh.domain.Diary
 import io.github.khaledx5.kalteh.domain.DoseTime
 import io.github.khaledx5.kalteh.domain.MealLog
 import io.github.khaledx5.kalteh.domain.Medicine
 import io.github.khaledx5.kalteh.domain.Settings
 import io.github.khaledx5.kalteh.domain.Tracking
+import io.github.khaledx5.kalteh.domain.alarms
 import io.github.khaledx5.kalteh.domain.doses
 import io.github.khaledx5.kalteh.domain.nextDose
 import io.github.khaledx5.kalteh.domain.otherDoses
@@ -19,8 +22,10 @@ import io.github.khaledx5.kalteh.domain.warnings
 import io.github.khaledx5.kalteh.domain.withDose
 import io.github.khaledx5.kalteh.domain.withTimesCount
 import io.github.khaledx5.kalteh.domain.withoutDose
+import io.github.khaledx5.kalteh.domain.withoutMedicines
 import java.time.LocalDate
 import java.time.LocalDateTime
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -67,6 +72,27 @@ class MedicineTest {
         val stopped = taken.copy(medicines = emptyList())
         assertEquals("Vitamin", stopped.otherDoses(date).values.single().name)
         assertTrue(taken.withDay(date) { it.withoutDose("v/a") }.day(date).doses.isEmpty())
+    }
+
+    @Test
+    fun `the store build follows food only, and keeps the medicines of a backup`() {
+        assertTrue(diary.alarms(date).any { it.dose != null })
+        Tracking.entries.forEach { tracking ->
+            val store = diary.copy(settings = Settings(tracking = tracking)).withoutMedicines()
+            assertEquals(Tracking.FOOD, store.settings.tracking)
+            assertTrue(store.alarms(date).none { it.dose != null })
+            assertEquals(listOf(vitamin), store.medicines)
+        }
+    }
+
+    @Test
+    fun `a rule holds for what was loaded and for every change, also a restored backup`() = runBlocking {
+        val saved = mutableListOf<Diary>()
+        val store = Repository(Loaded(diary), saved::add, rule = Diary::withoutMedicines)
+        assertEquals(Tracking.FOOD, store.state.value.settings.tracking)
+        store.change { diary.copy(settings = Settings(tracking = Tracking.MEDICINE)) }.join()
+        assertEquals(Tracking.FOOD, store.state.value.settings.tracking)
+        assertEquals(Tracking.FOOD, saved.single().settings.tracking)
     }
 
     @Test

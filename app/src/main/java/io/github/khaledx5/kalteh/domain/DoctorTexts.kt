@@ -36,14 +36,15 @@ class DoctorTexts(private val texts: Texts) {
 
     fun role(role: Role) = when (role) {
         Role.FOLLOWER -> t("مهتم بصحتي", "I follow my health")
-        Role.DOCTOR -> t("دكتور أو أخصائي تغذية", "Doctor or dietitian")
+        Role.DOCTOR -> t("مدرّب تغذية", "Nutrition coach")
     }
 
-    fun roleHint(role: Role) = when (role) {
-        Role.FOLLOWER -> t(
-            "أسجّل أكلي وأدويتي، وأفتح خطة الدكتور.",
-            "Log food and medicines, and open the doctor's plan.",
-        )
+    fun roleHint(role: Role, medicines: Boolean) = when (role) {
+        Role.FOLLOWER -> if (medicines) {
+            t("أسجّل أكلي وأدويتي، وأفتح خطة المدرّب.", "Log food and medicines, and open the coach's plan.")
+        } else {
+            t("أسجّل أكلي، وأفتح خطة المدرّب.", "Log food, and open the coach's plan.")
+        }
 
         Role.DOCTOR -> t("أعمل خطط، وأبعتها، وأتابع نتيجتها.", "Make plans, send them and follow their results.")
     }
@@ -153,7 +154,7 @@ class DoctorTexts(private val texts: Texts) {
 
     // Settings
     val doctorName = t("اسمك زي ما هيظهر مع الخطة", "Your name as it appears with the plan")
-    val doctorNameHint = t("زي: د. سارة، تغذية علاجية", "Such as: Dr. Sara, clinical nutrition")
+    val doctorNameHint = t("زي: كابتن سارة، مدرّبة تغذية", "Such as: Sara, nutrition coach")
 
     // The plan arrives
     val planArrived = t("وصلتك خطة جديدة", "A new plan for you")
@@ -181,25 +182,29 @@ class DoctorTexts(private val texts: Texts) {
     ).joinToString(texts.comma)
 
     // The days go back
-    val sendDays = t("ابعت بياناتي للدكتور", "Send my days to the doctor")
-    val sendDaysHint = t(
-        "ملف بيفتح عند الدكتور في التطبيق. فيه الأكل والمياه والوزن وقياسات الجسم والملاحظات، من غير الأدوية والنوم.",
-        "A file that opens in the doctor's app. It holds food, water, weight, body tests and notes, but no medicines or sleep.",
+    val sendDays = t("ابعت بياناتي للمدرّب", "Send my days to the coach")
+
+    fun sendDaysHint(medicines: Boolean) = t(
+        "ملف بيفتح عند المدرّب في التطبيق. فيه الأكل والمياه والوزن وقياسات الجسم والملاحظات، من غير " +
+            if (medicines) "الأدوية والنوم." else "النوم.",
+        "A file that opens in the coach's app. It holds food, water, weight, body tests and notes, but no " +
+            if (medicines) "medicines or sleep." else "sleep.",
     )
+
     val tooManyDays = t(
         "الفترة أو الملاحظات أكبر من اللي بيتبعت. اختار أيام أقل.",
         "The period or the notes are too long to send. Pick fewer days.",
     )
     val importDays = t("استلم بيانات المتابعة (import)", "Import the follow-up file")
     val importHint = t(
-        "اطلب منه يبعت من \"التقرير\": \"ابعت بياناتي للدكتور\"، واختار الملف هنا.",
-        "Ask for \"Send my days to the doctor\" from the report, then pick the file here.",
+        "اطلب منه يبعت من \"التقرير\": \"ابعت بياناتي للمدرّب\"، واختار الملف هنا.",
+        "Ask for \"Send my days to the coach\" from the report, then pick the file here.",
     )
     val checkDays = t("راجع قبل ما تضيف", "Check before you add")
     val daysAdded = t("البيانات اتضافت", "The days were added")
     val doctorsOnly = t(
-        "ده ملف متابعة، بيفتح عند الدكتور بس.",
-        "This is a follow-up file. Only a doctor can open it.",
+        "ده ملف متابعة، بيفتح عند المدرّب بس.",
+        "This is a follow-up file. Only a coach can open it.",
     )
     val unknownClient = t(
         "مش معروف الملف ده بتاع مين. افتح صفحة صاحبه واستلمه من هناك.",

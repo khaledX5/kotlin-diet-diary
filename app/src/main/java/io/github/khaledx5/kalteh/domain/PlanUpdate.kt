@@ -98,7 +98,7 @@ private val examplePlan = Plan(
 
 /** For a sheet of any doctor in any shape: it shows the wanted form by an example, not by the user's own plan. */
 fun newPlanPrompt(): String = """
-الصورة دي خطة أكل. ممكن تكون ورقة دكتور أو جدول أو مكتوبة بخط الإيد.
+الصورة دي خطة أكل. ممكن تكون ورقة مطبوعة أو جدول أو مكتوبة بخط الإيد.
 اقراها كلها، وخد منها المفيد للمتابعة، ورجّعه JSON بنفس شكل المثال اللي تحت، من غير أي كلام تاني.
 المثال للشكل بس: ماتاخدش منه أي أكل أو رقم أو نصيحة، وماتضيفش حاجة من عندك.
 - meals الوجبات. كل وجبة فيها variants، وكل variant أجزاء اسمها slots، وكل slot فيه الأصناف اللي ينفع نختار منها.

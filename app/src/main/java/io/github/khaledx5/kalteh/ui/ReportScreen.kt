@@ -27,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import io.github.khaledx5.kalteh.BuildConfig
 import io.github.khaledx5.kalteh.domain.Diary
 import io.github.khaledx5.kalteh.domain.EntryState
 import io.github.khaledx5.kalteh.domain.Hours
@@ -119,7 +120,7 @@ private fun SendDaysSection(model: AppViewModel, diary: Diary, first: LocalDate,
                 }
             }
         }) { Text(texts.doctor.sendDays) }
-        Text(texts.doctor.sendDaysHint, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(texts.doctor.sendDaysHint(BuildConfig.MEDICINES), color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

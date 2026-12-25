@@ -123,7 +123,7 @@ class Texts(val language: Language) {
     val whatWasIt = t("أكلت أو شربت إيه؟", "What did you eat or drink?")
     val weightAndNotes = t("الوزن والملاحظات", "Weight and notes")
     val weightLabel = t("الوزن بالكيلو", "Weight in kg")
-    val noteLabel = t("ملاحظة للدكتورة", "Note for the doctor")
+    val noteLabel = t("ملاحظة للمدرّب", "Note for the coach")
     val logged = t("اتسجّل", "Logged")
     val plateComplete = t("كامل", "complete")
     val plateIncomplete = t("ناقص أو زيادة", "something is missing or over")
@@ -153,7 +153,7 @@ class Texts(val language: Language) {
 
     val checkupTomorrow = t(
         "بكرة المتابعة: النهارده من غير سوبر ماركت",
-        "Check-up tomorrow: no shop snacks today",
+        "Follow-up tomorrow: no shop snacks today",
     )
 
     fun marketLimit(limit: Int) = t("السوبر ماركت $limit بس في اليوم", "Only $limit shop snack a day")
@@ -193,7 +193,7 @@ class Texts(val language: Language) {
     val done = t("تمام ✅", "Done ✅")
     val lessThanPlanned = t("أقل من المطلوب", "Less than planned")
     val pickOne = t("اختار واحد", "Pick one")
-    val waitsForDoctor = t(" • مستني الدكتورة", " • waits for the doctor")
+    val waitsForDoctor = t(" • مستني المدرّب", " • waits for the coach")
 
     fun pickOneOrFill(left: Int) = t("اختار واحد، أو كمّل $left", "Pick one, or fill $left")
 
@@ -349,8 +349,8 @@ class Texts(val language: Language) {
     )
     val activityTitle = t("حركتك في اليوم", "How active are you?")
     val onlyEstimates = t(
-        "كل السعرات هنا تقديرية. كلام الدكتورة هو الأساس.",
-        "All calories here are estimates. Your doctor's word comes first.",
+        "كل السعرات هنا تقديرية. كلام المدرّب هو الأساس.",
+        "All calories here are estimates. Your coach's word comes first.",
     )
     val askCalories = t(
         "الأصناف دي مش معروف سعراتها. اكتب سعرات الواحدة لو عارفها.",
@@ -491,7 +491,7 @@ class Texts(val language: Language) {
     val chosenDays = t("أيام أختارها", "Chosen days")
     val wholeDay = t("اليوم كله", "Whole day")
     val someHours = t("ساعات معينة", "Some hours")
-    val shareReport = t("ابعت التقرير للدكتورة", "Send the report to the doctor")
+    val shareReport = t("ابعت التقرير للمدرّب", "Send the report to the coach")
     val asPicture = t("صورة", "Picture")
     val asPdf = "PDF"
     val copyText = t("انسخ الكلام", "Copy text")
@@ -530,8 +530,8 @@ class Texts(val language: Language) {
     val changePlan = t("غيّر الخطة", "Change the plan")
     val noPlanYet = t("لسه مفيش خطة أكل", "No food plan yet")
     val noPlanHint = t(
-        "صوّر ورقة الدكتور، أو افتح لينك أو ملف خطة اتبعتلك، أو اكتبها بنفسك.",
-        "Take a photo of the doctor's sheet, open a plan link or file you were sent, or write it yourself.",
+        "صوّر ورقة الخطة، أو افتح لينك أو ملف خطة اتبعتلك، أو اكتبها بنفسك.",
+        "Take a photo of the plan's sheet, open a plan link or file you were sent, or write it yourself.",
     )
     val planWays = listOf(t("من صورة", "From a photo"), t("لينك أو ملف", "Link or file"), t("أكتبها", "Write it"))
     val photoOf = listOf(t("خطة جديدة", "A new plan"), t("تعديل على خطتي", "Changes to my plan"))
@@ -604,7 +604,7 @@ class Texts(val language: Language) {
     val editFood = t("تعديل الصنف", "Edit food")
     val foodName = t("الصنف", "Food")
     val foodAmount = t("الكمية", "Amount")
-    val waitsForAnswer = t("مستني تأكيد الدكتورة", "Waits for the doctor's answer")
+    val waitsForAnswer = t("مستني تأكيد المدرّب", "Waits for the coach's answer")
     val waitsTag = t(" (مستني تأكيد)", " (waits for an answer)")
 
     fun variantNumber(number: Int) = t("اختيار $number", "Choice $number")
@@ -631,7 +631,7 @@ class Texts(val language: Language) {
     val readyRule = t("الجاهز والمقلي في الأسبوع", "Fast or fried food a week")
     val marketRule = t("السوبر ماركت في اليوم", "Shop snacks a day")
     val sugarRule = t("معالق السكر والعسل في اليوم", "Spoons of sugar or honey a day")
-    val checkupDay = t("يوم المتابعة", "Check-up day")
+    val checkupDay = t("يوم المتابعة", "Follow-up day")
     val checkupHint = t(
         "الأسبوع في التقرير بيبدأ منه، واليوم اللي قبله من غير سوبر ماركت.",
         "The report week starts on it, and the day before has no shop snacks.",
@@ -658,9 +658,9 @@ class Texts(val language: Language) {
     // About the app
     val about = t("عن التطبيق", "About the app")
     val healthNotice = t(
-        "التطبيق للمتابعة بس. مش جهاز طبي، ومش بيشخّص ولا بيعالج ولا بيمنع أي مرض. ارجع لدكتورك في أي قرار يخص صحتك.",
+        "التطبيق للمتابعة بس. مش جهاز طبي، ومش بيشخّص ولا بيعالج ولا بيمنع أي مرض. ارجع لمتخصص قبل أي قرار يخص صحتك.",
         "This app only keeps track. It is not a medical device and does not diagnose, treat, cure, or prevent any " +
-            "medical condition. Ask your doctor before any decision about your health.",
+            "medical condition. Ask a qualified professional before any decision about your health.",
     )
     val privacyPolicy = t("سياسة الخصوصية", "Privacy policy")
     val noBrowser = t("مفيش متصفح يفتح الصفحة.", "There is no browser to open the page.")

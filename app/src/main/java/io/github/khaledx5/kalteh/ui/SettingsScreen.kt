@@ -20,6 +20,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import io.github.khaledx5.kalteh.BuildConfig
 import io.github.khaledx5.kalteh.domain.Diary
 import io.github.khaledx5.kalteh.domain.Language
 import io.github.khaledx5.kalteh.domain.Meal
@@ -53,9 +54,11 @@ fun SettingsScreen(
     ) {
         Text(texts.tabSettings, style = MaterialTheme.typography.headlineMedium)
         account()
-        Section(texts.trackingTitle) {
-            Choices(Tracking.entries.map(texts::tracking), settings.tracking.ordinal) { i ->
-                onChange { it.copy(settings = it.settings.copy(tracking = Tracking.entries[i])) }
+        if (BuildConfig.MEDICINES) {
+            Section(texts.trackingTitle) {
+                Choices(Tracking.entries.map(texts::tracking), settings.tracking.ordinal) { i ->
+                    onChange { it.copy(settings = it.settings.copy(tracking = Tracking.entries[i])) }
+                }
             }
         }
         RemindersSection(diary, onChange, onReminder)

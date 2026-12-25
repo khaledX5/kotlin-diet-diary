@@ -7,6 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import io.github.khaledx5.kalteh.BuildConfig
 import io.github.khaledx5.kalteh.domain.Role
 
 /** The one question of a new install. Nothing changes the answer later, so it has to be confirmed. */
@@ -15,7 +16,10 @@ fun RoleScreen(model: AppViewModel) {
     val words = LocalTexts.current.doctor
     var chosen by rememberSaveable { mutableStateOf<Role?>(null) }
     PickScreen(model, words.whoAreYou, words.chosenOnce) {
-        Role.entries.forEach { role -> PickCard(words.role(role), words.roleHint(role)) { chosen = role } }
+        Role.entries.forEach { role ->
+            val hint = words.roleHint(role, BuildConfig.MEDICINES)
+            PickCard(words.role(role), hint) { chosen = role }
+        }
     }
     chosen?.let { role ->
         AlertDialog(

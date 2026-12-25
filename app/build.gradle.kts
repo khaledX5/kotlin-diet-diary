@@ -4,6 +4,9 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 }
 
+/** The build for Google Play: signed by store/sign.ps1, and without medicines. */
+val forStore = providers.gradleProperty("store").isPresent
+
 android {
     namespace = "io.github.khaledx5.kalteh"
     compileSdk = libs.versions.compileSdk.get().toInt()
@@ -11,17 +14,21 @@ android {
         applicationId = "io.github.khaledx5.kalteh"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = 16
-        versionName = "1.14.0"
+        versionCode = 17
+        versionName = "1.15.0"
+        buildConfigField("boolean", "MEDICINES", "${!forStore}")
     }
     buildTypes {
         release {
             // This PC's debug key signs what is installed by hand, so updates install over it.
             // With -Pstore nothing signs it here: store/sign.ps1 does, and asks for the password.
-            if (!providers.gradleProperty("store").isPresent) signingConfig = signingConfigs.getByName("debug")
+            if (!forStore) signingConfig = signingConfigs.getByName("debug")
         }
     }
-    buildFeatures { compose = true }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
 }
 
 kotlin { jvmToolchain(libs.versions.jvmToolchain.get().toInt()) }
