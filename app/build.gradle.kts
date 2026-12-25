@@ -11,13 +11,14 @@ android {
         applicationId = "io.github.khaledx5.kalteh"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = 13
-        versionName = "1.11.0"
+        versionCode = 16
+        versionName = "1.14.0"
     }
     buildTypes {
         release {
-            // Personal install, not a store build: this PC's debug key signs it, so updates install over it.
-            signingConfig = signingConfigs.getByName("debug")
+            // This PC's debug key signs what is installed by hand, so updates install over it.
+            // With -Pstore nothing signs it here: store/sign.ps1 does, and asks for the password.
+            if (!providers.gradleProperty("store").isPresent) signingConfig = signingConfigs.getByName("debug")
         }
     }
     buildFeatures { compose = true }
