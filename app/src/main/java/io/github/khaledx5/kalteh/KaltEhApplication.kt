@@ -18,7 +18,7 @@ class KaltEhApplication : Application() {
     val alarms by lazy { ReminderAlarms(this) }
     val diaries by lazy {
         val store = DiaryStore(File(filesDir, "diary.json"), wasUpdated())
-        Repository(store.load(), store::save, alarms::book) { if (BuildConfig.MEDICINES) it else it.withoutMedicines() }
+        Repository(store.load(), store::save, alarms::book) { if (BuildConfig.FULL) it else it.withoutMedicines() }
     }
 
     /** The doctor's side, which most phones never write. */

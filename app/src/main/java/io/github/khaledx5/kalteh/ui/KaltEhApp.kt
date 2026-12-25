@@ -34,6 +34,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.khaledx5.kalteh.BuildConfig
 import io.github.khaledx5.kalteh.R
 import io.github.khaledx5.kalteh.domain.Role
 import io.github.khaledx5.kalteh.domain.Texts
@@ -68,12 +69,21 @@ private fun Sides(model: AppViewModel) {
     val account by model.account.collectAsStateWithLifecycle()
     GoogleScreen(model)
     TwoCopiesDialog(model)
+    // The store build has one side, so there is no question about it. A coach's backup keeps its role for the full app.
+    val onlyFollows = !BuildConfig.FULL && diary.settings.role == null && account.chosen
+    LaunchedEffect(onlyFollows) {
+        if (onlyFollows) model.change { it.copy(settings = it.settings.copy(role = Role.FOLLOWER)) }
+    }
     when {
-        diary.settings.role == Role.DOCTOR -> DoctorApp(model)
+        BuildConfig.FULL && diary.settings.role == Role.DOCTOR -> DoctorApp(model)
 
         // Whoever opens a plan that was sent follows it, so there is nothing to ask.
         diary.settings.role == null && incoming == null ->
-            if (account.chosen) RoleScreen(model) else SignInScreen(model)
+            when {
+                !account.chosen -> SignInScreen(model)
+                BuildConfig.FULL -> RoleScreen(model)
+                else -> MainScreens(model)
+            }
 
         else -> MainScreens(model)
     }

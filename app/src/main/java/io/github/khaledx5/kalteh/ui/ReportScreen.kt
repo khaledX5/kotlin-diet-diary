@@ -93,7 +93,7 @@ fun ReportScreen(diary: Diary, date: LocalDate, today: LocalDate, onDate: (Local
                 }
             }
             if (report.summary.isNotEmpty()) Section(report.title) { report.summary.forEach { Text(it) } }
-            if (first != last && !someHours) SendDaysSection(model, diary, first, last, today)
+            if (BuildConfig.FULL && first != last && !someHours) SendDaysSection(model, diary, first, last, today)
             report.days.forEach { DayCard(it) }
         }
         ShareBar(report, model::tell)
@@ -120,7 +120,7 @@ private fun SendDaysSection(model: AppViewModel, diary: Diary, first: LocalDate,
                 }
             }
         }) { Text(texts.doctor.sendDays) }
-        Text(texts.doctor.sendDaysHint(BuildConfig.MEDICINES), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(texts.doctor.sendDaysHint, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

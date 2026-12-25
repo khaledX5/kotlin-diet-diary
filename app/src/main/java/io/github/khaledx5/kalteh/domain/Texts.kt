@@ -269,16 +269,16 @@ class Texts(val language: Language) {
     val removeWeight = t("إزالة الوزن", "Remove the weight")
     val weightDue = t("معاد الوزن", "Time to weigh yourself")
     val weighEveryTitle = t("بتوزن نفسك كل قد إيه؟", "How often do you weigh yourself?")
-    val bodyTest = t("قياسات الجسم", "Body test")
-    val addBodyTest = t("قياسات الجسم (من صورة أو بإيدك)", "Body test (photo or typed)")
-    val editBodyTest = t("عدّل قياسات الجسم", "Edit the body test")
-    val deleteBodyTest = t("امسح القياسات دي", "Delete this body test")
+    val bodyTest = t("قياسات الجسم", "Body measurements")
+    val addBodyTest = t("قياسات الجسم (من صورة أو بإيدك)", "Body measurements (photo or typed)")
+    val editBodyTest = t("عدّل قياسات الجسم", "Edit the measurements")
+    val deleteBodyTest = t("امسح القياسات دي", "Delete these measurements")
     val clearNumbers = t("فضّي الأرقام", "Clear the numbers")
     val fromPhoto = t("من صورة", "From a photo")
     val stepBodyPhoto = t("1. اختار صورة ورقة الجهاز أو الميزان.", "1. Pick a photo of the test paper or the scale.")
     val pasteNumbers = t("الصق الأرقام", "Paste the numbers")
     val numbers = t("الأرقام", "Numbers")
-    val testDate = t("يوم القياس", "Test day")
+    val testDate = t("يوم القياس", "Day measured")
     val checkNumbers = t("راجع الأرقام على الورقة، وبعدها احفظ.", "Check the numbers against the paper, then save.")
     val noNumbersInAnswer = t(
         "الرد المنسوخ مفيهوش أرقام. انسخ الرد كله وجرّب تاني.",
@@ -345,7 +345,7 @@ class Texts(val language: Language) {
     )
     val needBodyTest = t(
         "محتاج رقم حرق الجسم من ورقة القياس، أو نسبة الدهون مع وزنك.",
-        "This needs the energy number from a body test, or your body fat with your weight.",
+        "This needs the energy number from your scale or measurements, or your body fat with your weight.",
     )
     val activityTitle = t("حركتك في اليوم", "How active are you?")
     val onlyEstimates = t(

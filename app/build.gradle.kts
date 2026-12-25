@@ -4,7 +4,7 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 }
 
-/** The build for Google Play: signed by store/sign.ps1, and without medicines. */
+/** The build for Google Play: signed by store/sign.ps1, and without medicines and the coach's side. */
 val forStore = providers.gradleProperty("store").isPresent
 
 android {
@@ -16,7 +16,7 @@ android {
         targetSdk = libs.versions.targetSdk.get().toInt()
         versionCode = 17
         versionName = "1.15.0"
-        buildConfigField("boolean", "MEDICINES", "${!forStore}")
+        buildConfigField("boolean", "FULL", "${!forStore}")
     }
     buildTypes {
         release {

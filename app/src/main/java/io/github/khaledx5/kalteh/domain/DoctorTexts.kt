@@ -39,12 +39,11 @@ class DoctorTexts(private val texts: Texts) {
         Role.DOCTOR -> t("مدرّب تغذية", "Nutrition coach")
     }
 
-    fun roleHint(role: Role, medicines: Boolean) = when (role) {
-        Role.FOLLOWER -> if (medicines) {
-            t("أسجّل أكلي وأدويتي، وأفتح خطة المدرّب.", "Log food and medicines, and open the coach's plan.")
-        } else {
-            t("أسجّل أكلي، وأفتح خطة المدرّب.", "Log food, and open the coach's plan.")
-        }
+    fun roleHint(role: Role) = when (role) {
+        Role.FOLLOWER -> t(
+            "أسجّل أكلي وأدويتي، وأفتح خطة المدرّب.",
+            "Log food and medicines, and open the coach's plan.",
+        )
 
         Role.DOCTOR -> t("أعمل خطط، وأبعتها، وأتابع نتيجتها.", "Make plans, send them and follow their results.")
     }
@@ -183,14 +182,10 @@ class DoctorTexts(private val texts: Texts) {
 
     // The days go back
     val sendDays = t("ابعت بياناتي للمدرّب", "Send my days to the coach")
-
-    fun sendDaysHint(medicines: Boolean) = t(
-        "ملف بيفتح عند المدرّب في التطبيق. فيه الأكل والمياه والوزن وقياسات الجسم والملاحظات، من غير " +
-            if (medicines) "الأدوية والنوم." else "النوم.",
-        "A file that opens in the coach's app. It holds food, water, weight, body tests and notes, but no " +
-            if (medicines) "medicines or sleep." else "sleep.",
+    val sendDaysHint = t(
+        "ملف بيفتح عند المدرّب في التطبيق. فيه الأكل والمياه والوزن وقياسات الجسم والملاحظات، من غير الأدوية والنوم.",
+        "A file that opens in the coach's app. It holds food, water, weight, measurements and notes, but no medicines or sleep.",
     )
-
     val tooManyDays = t(
         "الفترة أو الملاحظات أكبر من اللي بيتبعت. اختار أيام أقل.",
         "The period or the notes are too long to send. Pick fewer days.",

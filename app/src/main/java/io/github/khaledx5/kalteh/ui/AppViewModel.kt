@@ -6,6 +6,7 @@ import android.content.IntentSender
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import io.github.khaledx5.kalteh.BuildConfig
 import io.github.khaledx5.kalteh.data.Cloud
 import io.github.khaledx5.kalteh.data.readSmallFile
 import io.github.khaledx5.kalteh.data.writeSentFile
@@ -214,6 +215,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val text = withContext(Dispatchers.IO) { getApplication<Application>().readSmallFile(uri) }.orEmpty()
         when {
             clientId == null && !isSharedDays(text) -> readPlanFile(text, texts).offer { Incoming.NewPlan(it) }
+
+            // The store build has no coach's side, so it knows plans only.
+            !BuildConfig.FULL -> tell(texts.notPlanFile)
 
             diary.value.settings.role != Role.DOCTOR -> tell(texts.doctor.doctorsOnly)
 

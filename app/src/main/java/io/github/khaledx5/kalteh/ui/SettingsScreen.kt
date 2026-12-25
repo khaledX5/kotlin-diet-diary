@@ -54,7 +54,7 @@ fun SettingsScreen(
     ) {
         Text(texts.tabSettings, style = MaterialTheme.typography.headlineMedium)
         account()
-        if (BuildConfig.MEDICINES) {
+        if (BuildConfig.FULL) {
             Section(texts.trackingTitle) {
                 Choices(Tracking.entries.map(texts::tracking), settings.tracking.ordinal) { i ->
                     onChange { it.copy(settings = it.settings.copy(tracking = Tracking.entries[i])) }
