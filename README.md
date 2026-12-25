@@ -6,9 +6,9 @@
 ![Android 8.0+](https://img.shields.io/badge/Android-8.0%2B-3ddc84)
 ![License: MIT](https://img.shields.io/badge/license-MIT-green)
 
-**"كلت إيه؟" (Kalt Eh, "What did you eat?") is an Android food diary in Arabic and English. It puts your eating plan on a plate, logs the day against it, and makes a report for your dietitian. There is no server behind it.**
+**"كلت إيه؟" (Kalt Eh, "What did you eat?") is an Android food diary in Arabic and English. It puts your eating plan on a plate, logs the day against it, and makes a report for your coach. There is no server behind it.**
 
-It works for both sides: the person who follows a plan, and the dietitian who writes plans, sends them as a link and reads the days that come back.
+It works for both sides: the person who follows a plan, and the nutrition coach who writes plans, sends them as a link and reads the days that come back.
 
 The app is not on Google Play yet; to try it, [build it from source](#quick-start). More about it on the [app page](https://khaledx5.github.io/kotlin-diet-diary/) and in the [privacy policy](https://khaledx5.github.io/kotlin-diet-diary/privacy/).
 
@@ -48,9 +48,9 @@ The app is not on Google Play yet; to try it, [build it from source](#quick-star
 | Real meals are not the planned ones | Every food has its own amount beside the planned one, a comment for each part of a meal, and a place for snacks and things off the plan. |
 | More than food | Water, sleep, weight, body measurements, and medicines with their doses. |
 | "Prepare lunch four hours after breakfast" | Reminders ring at a fixed time or some time after a meal was logged, and stay quiet once a later meal is logged. |
-| Showing the week to the dietitian | A report of a day, a week or chosen days, as a picture, a PDF or text to copy. |
+| Showing the week to the coach | A report of a day, a week or chosen days, as a picture, a PDF or text to copy. |
 | Seeing where it goes | Charts of weight and estimated calories. |
-| A dietitian with many clients | Clients with subscription dates, a plan editor, ready plans, and results for each version of a client's plan. |
+| A coach with many clients | Clients with subscription dates, a plan editor, ready plans, and results for each version of a client's plan. |
 | Changing phones | Optional Google sign-in keeps a copy in a hidden app folder on the user's own Drive. |
 
 No ads and no tracking. A guest's diary stays on the phone until they share something from it.
@@ -113,12 +113,12 @@ flowchart TB
 
 ## The life of one plan link
 
-A dietitian sends a plan without the plan ever being stored on a server:
+A coach sends a plan without the plan ever being stored on a server:
 
 ```mermaid
 sequenceDiagram
     autonumber
-    participant D as Dietitian's app
+    participant D as Coach's app
     participant C as Any chat app
     participant P as Static page (GitHub Pages)
     participant F as Client's app
@@ -132,7 +132,7 @@ sequenceDiagram
     F->>F: show what changes, then use or cancel
 ```
 
-The client's days go back the same careful way, as a file: medicines and sleep are removed before it is made, and the dietitian's app checks it before importing.
+The client's days go back the same careful way, as a file: medicines and sleep are removed before it is made, and the coach's app checks it before importing.
 
 ## Data model
 
@@ -141,7 +141,7 @@ There is no database. Three private JSON files hold everything but the photos:
 | File | Holds |
 | --- | --- |
 | `diary.json` | The plan and the one before it, every logged day, medicines, reminders, settings |
-| `practice.json` | The dietitian's side: clients, their plans, the days they sent. Not written until it is used |
+| `practice.json` | The coach's side: clients, their plans, the days they sent. Not written until it is used |
 | `account.json` | The signed-in account, and which cloud copy this phone last saw |
 
 A `Plan` has meals; a `Meal` has variants (such as dinner "when hungry"); a `Variant` has slots; and a `Slot` is full once the picked foods add up to the points it needs. "One portion of bread or rice, and two of vegetables" is data, not code.
@@ -170,7 +170,7 @@ Links come from outside, so they are not trusted. Unpacking stops at 1 MB, so a 
 
 ### 4. An import replaces only what was imported
 
-People add their own foods and meals to a plan. A new plan from the dietitian should not wipe them, and the last import should not pile up under the new one. So each meal and food is marked when it was added by hand, and an import replaces everything else. What stays is shown before the import is used.
+People add their own foods and meals to a plan. A new plan from the coach should not wipe them, and the last import should not pile up under the new one. So each meal and food is marked when it was added by hand, and an import replaces everything else. What stays is shown before the import is used.
 
 ### 5. The user's own Drive as the backup
 
@@ -205,7 +205,7 @@ Reading a plan from a photo inside the app would need a paid service, and a serv
 
 ## Testing
 
-134 unit tests run on every push. They are plain JUnit on the JVM, with no emulator.
+136 unit tests run on every push. They are plain JUnit on the JVM, with no emulator.
 
 | Area | What it proves |
 | --- | --- |
@@ -213,7 +213,7 @@ Reading a plan from a photo inside the app would need a paid service, and a serv
 | Account and backup | Restore on a new phone, two phones, lost internet, lost permission, unreadable and deleted copies |
 | Reminders and medicines | Rings after a meal, stays quiet when it should, handles doses after midnight |
 | Reports and analysis | Chosen days and hours, items off the plan, meals that have left the plan, averages |
-| The dietitian's side | Subscriptions and renewals, older files that never replace newer days, results for each plan version |
+| The coach's side | Subscriptions and renewals, older files that never replace newer days, results for each plan version |
 | Amounts, body values, settings | Reading and changing amounts, pasted body tests, migrated diaries |
 
 The sync tests use a fake `Cloud` in memory, so cases like "the other phone saved first" are ordinary unit tests.
@@ -243,7 +243,7 @@ There are no automated UI tests. Screens are checked by hand on an emulator, in 
 .\store\sign.ps1
 ```
 
-The script builds the `.aab` for Google Play and signs it with an upload key kept outside the repository, making the key on the first run. `keytool` and `jarsigner` ask for the password themselves, so it is never saved.
+The script builds the `.aab` for Google Play with `-Pstore`, which leaves the medicines out, and signs it with an upload key kept outside the repository, making the key on the first run. `keytool` and `jarsigner` ask for the password themselves, so it is never saved.
 
 A plain `./gradlew assembleRelease` signs with the machine's debug key, for installing by hand.
 
@@ -251,9 +251,10 @@ A plain `./gradlew assembleRelease` signs with the machine's debug key, for inst
 
 - **Android only.** On any other system, a plan link opens a page that explains this.
 - **Photos are not in the backup.** They stay on the phone.
-- **Medicines are not in the report** and are not in the days sent to the dietitian.
+- **The Google Play build has no medicines.** `-Pstore` leaves them out; the normal build has them.
+- **Medicines are not in the report** and are not in the days sent to the coach.
 - **No live connection between the two sides.** Plans and days travel when somebody sends them.
-- **A dietitian who stays a guest has one copy of their clients' data,** on that phone.
+- **A coach who stays a guest has one copy of their clients' data,** on that phone.
 - **Calorie estimates cover common Egyptian foods.** For anything else, the user types the number.
 
 ## License
