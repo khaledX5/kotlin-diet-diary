@@ -36,10 +36,6 @@ Limits: name 30, short description 80, full description 4000 characters.
 • تقرير يوم أو أسبوع، كصورة أو PDF أو كلام تنسخه.
 • وزنك وسعراتك بالرسم. السعرات أرقام تقديرية.
 
-لمدرّبي التغذية
-• اعمل خطة لكل متابع وابعتها لينك أو ملف.
-• شوف الأيام اللي بعتهالك، وتابع مواعيد الاشتراك.
-
 خصوصيتك
 • من غير إعلانات ولا تتبّع، ومالوش سيرفر.
 • بياناتك على موبايلك. ولو دخلت بحساب Google، بتتحفظ نسخة على Drive بتاعك إنت.
@@ -81,10 +77,6 @@ YOUR DAY
 REPORTS AND ANALYSIS
 • A day or a week as a picture, a PDF or text to copy.
 • Charts of your weight and calories. Calories are estimates.
-
-FOR NUTRITION COACHES
-• Make a plan for each client and send it as a link or a file.
-• See the days they send you, and follow their subscription dates.
 
 YOUR PRIVACY
 • No ads, no tracking, no server.

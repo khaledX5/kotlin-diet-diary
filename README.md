@@ -243,7 +243,7 @@ There are no automated UI tests. Screens are checked by hand on an emulator, in 
 .\store\sign.ps1
 ```
 
-The script builds the `.aab` for Google Play with `-Pstore`, which leaves the medicines out, and signs it with an upload key kept outside the repository, making the key on the first run. `keytool` and `jarsigner` ask for the password themselves, so it is never saved.
+The script builds the `.aab` for Google Play with `-Pstore`, which leaves out the medicines and the coach's side, and signs it with an upload key kept outside the repository, making the key on the first run. `keytool` and `jarsigner` ask for the password themselves, so it is never saved.
 
 A plain `./gradlew assembleRelease` signs with the machine's debug key, for installing by hand.
 
@@ -251,7 +251,7 @@ A plain `./gradlew assembleRelease` signs with the machine's debug key, for inst
 
 - **Android only.** On any other system, a plan link opens a page that explains this.
 - **Photos are not in the backup.** They stay on the phone.
-- **The Google Play build has no medicines.** `-Pstore` leaves them out; the normal build has them.
+- **The Google Play build has no medicines and no coach's side.** `-Pstore` leaves them out; the normal build has them.
 - **Medicines are not in the report** and are not in the days sent to the coach.
 - **No live connection between the two sides.** Plans and days travel when somebody sends them.
 - **A coach who stays a guest has one copy of their clients' data,** on that phone.
