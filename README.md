@@ -46,8 +46,9 @@ The app is not on Google Play yet; to try it, [build it from source](#quick-star
 | A plan on paper is hard to follow | The plan becomes data: meals, their parts, the foods to pick from and the amounts. Type it, open a link or a file, or read it from a photo with an outside app and check it before use. |
 | "What is left today?" | The day is a plate. Logged meals fill it with food, and the next meal and its time are right below. |
 | Real meals are not the planned ones | Every food has its own amount beside the planned one, a comment for each part of a meal, and a place for snacks and things off the plan. |
-| More than food | Water, sleep, weight, body measurements, and medicines with their doses. |
-| "Prepare lunch four hours after breakfast" | Reminders ring at a fixed time or some time after a meal was logged, and stay quiet once a later meal is logged. |
+| More than food | Water, sleep, weight, the belly at three lines, and body measurements. |
+| No time to tap | Say the meal. The phone's own speech app writes it down, the foods of the plan are picked, and the user checks them before saving. |
+| "Prepare lunch four hours after breakfast" | Reminders ring at a fixed time, after one meal, or between all meals, and stay quiet once a later meal is logged. |
 | Showing the week to the coach | A report of a day, a week or chosen days, as a picture, a PDF or text to copy. |
 | Seeing where it goes | Charts of weight and estimated calories. |
 | A coach with many clients | Clients with subscription dates, a plan editor, ready plans, and results for each version of a client's plan. |
@@ -132,17 +133,18 @@ sequenceDiagram
     F->>F: show what changes, then use or cancel
 ```
 
-The client's days go back the same careful way, as a file: medicines and sleep are removed before it is made, and the coach's app checks it before importing.
+The client's days go back the same careful way, as a file: sleep is removed before it is made, and the coach's app checks it before importing.
 
 ## Data model
 
-There is no database. Three private JSON files hold everything but the photos:
+There is no database. Four private JSON files hold everything but the photos:
 
 | File | Holds |
 | --- | --- |
-| `diary.json` | The plan and the one before it, every logged day, medicines, reminders, settings |
+| `diary.json` | The plan and the one before it, every logged day, reminders, settings |
 | `practice.json` | The coach's side: clients, their plans, the days they sent. Not written until it is used |
 | `account.json` | The signed-in account, and which cloud copy this phone last saw |
+| `place.json` | The day and page that were open, so the app opens there again. Never leaves the phone |
 
 A `Plan` has meals; a `Meal` has variants (such as dinner "when hungry"); a `Variant` has slots; and a `Slot` is full once the picked foods add up to the points it needs. "One portion of bread or rice, and two of vegetables" is data, not code.
 
@@ -187,7 +189,7 @@ A copy that was deleted from one phone is not quietly made again by another.
 
 ### 6. Only the next reminder is booked
 
-The app asks Android for one alarm: the nearest moment at which anything should ring. When it rings, or the diary changes, the next one is worked out again from the diary. There is no list of booked alarms to keep in step with logged meals, taken doses and edited times. A restart, an app update or a clock change books it again too.
+The app asks Android for one alarm: the nearest moment at which anything should ring. When it rings, or the diary changes, the next one is worked out again from the diary. There is no list of booked alarms to keep in step with logged meals and edited times. A restart, an app update or a clock change books it again too.
 
 ### 7. The day ends at five in the morning
 
@@ -205,13 +207,14 @@ Reading a plan from a photo inside the app would need a paid service, and a serv
 
 ## Testing
 
-136 unit tests run on every push. They are plain JUnit on the JVM, with no emulator.
+167 unit tests run on every push. They are plain JUnit on the JVM, with no emulator.
 
 | Area | What it proves |
 | --- | --- |
 | Plans and imports | Links and files come back whole; cut, foreign or newer ones are refused with a reason; what was added by hand survives many imports |
 | Account and backup | Restore on a new phone, two phones, lost internet, lost permission, unreadable and deleted copies |
-| Reminders and medicines | Rings after a meal, stays quiet when it should, handles doses after midnight |
+| Reminders | Rings after a meal and between meals, stays quiet when it should |
+| Meals said out loud | Numbers, units, "no bread", foods off the plan, in Egyptian Arabic and English |
 | Reports and analysis | Chosen days and hours, items off the plan, meals that have left the plan, averages |
 | The coach's side | Subscriptions and renewals, older files that never replace newer days, results for each plan version |
 | Amounts, body values, settings | Reading and changing amounts, pasted body tests, migrated diaries |
@@ -243,7 +246,7 @@ There are no automated UI tests. Screens are checked by hand on an emulator, in 
 .\store\sign.ps1
 ```
 
-The script builds the `.aab` for Google Play with `-Pstore`, which leaves out the medicines and the coach's side, and signs it with an upload key kept outside the repository, making the key on the first run. `keytool` and `jarsigner` ask for the password themselves, so it is never saved.
+The script builds the `.aab` for Google Play with `-Pstore`, which keeps the debug key away from it, and signs it with an upload key kept outside the repository, making the key on the first run. `keytool` and `jarsigner` ask for the password themselves, so it is never saved.
 
 A plain `./gradlew assembleRelease` signs with the machine's debug key, for installing by hand.
 
@@ -251,8 +254,7 @@ A plain `./gradlew assembleRelease` signs with the machine's debug key, for inst
 
 - **Android only.** On any other system, a plan link opens a page that explains this.
 - **Photos are not in the backup.** They stay on the phone.
-- **The Google Play build has no medicines and no coach's side.** `-Pstore` leaves them out; the normal build has them.
-- **Medicines are not in the report** and are not in the days sent to the coach.
+- **Voice needs a speech app on the phone,** usually the one from Google, which works under its own privacy policy.
 - **No live connection between the two sides.** Plans and days travel when somebody sends them.
 - **A coach who stays a guest has one copy of their clients' data,** on that phone.
 - **Calorie estimates cover common Egyptian foods.** For anything else, the user types the number.
