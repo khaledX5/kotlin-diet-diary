@@ -70,13 +70,7 @@ fun Plan.withFood(at: FoodPlace, food: Food) = copy(
 )
 
 @Composable
-fun PlanScreen(
-    model: AppViewModel,
-    diary: Diary,
-    today: LocalDate,
-    onMedicine: (String) -> Unit,
-    onPlanMeal: (String) -> Unit,
-) {
+fun PlanScreen(model: AppViewModel, diary: Diary, today: LocalDate, onPlanMeal: (String) -> Unit) {
     val texts = LocalTexts.current
     var offer by remember { mutableStateOf<Offer?>(null) }
     val use = { plan: Plan ->
@@ -94,11 +88,8 @@ fun PlanScreen(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        if (diary.settings.tracking.medicine) MedicineList(diary.medicines, onMedicine)
-        if (diary.settings.tracking.food) {
-            FoodPlan(model, diary, today, onPlanMeal) {
-                offer = it.copy(plan = it.plan.withAddedByHand(diary.plan))
-            }
+        FoodPlan(model, diary, today, onPlanMeal) {
+            offer = it.copy(plan = it.plan.withAddedByHand(diary.plan))
         }
     }
     offer?.takeIf { it.isChange }?.let { (plan) ->

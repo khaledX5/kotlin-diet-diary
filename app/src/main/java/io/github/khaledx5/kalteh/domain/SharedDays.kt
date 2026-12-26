@@ -40,11 +40,11 @@ data class SharedDays(
     val to get() = days.keys.maxOrNull()?.let(LocalDate::parse)
 }
 
-/** Null when nothing was logged in these days. Medicines and sleep stay on the phone: the doctor is not shown them. */
+/** Null when nothing was logged in these days. Sleep stays on the phone: the doctor is not shown it. */
 fun Diary.sharedDays(from: LocalDate, to: LocalDate, today: LocalDate, now: LocalDateTime): SharedDays? {
     val first = days.keys.minOrNull()?.let(LocalDate::parse) ?: return null
     val dates = generateSequence(maxOf(from, first)) { it.plusDays(1) }.takeWhile { it <= minOf(to, today) }
-    val shared = dates.associate { it.toString() to day(it).copy(doses = emptyMap(), sleep = emptyList()) }
+    val shared = dates.associate { it.toString() to day(it).copy(sleep = emptyList()) }
     if (shared.values.all { it == DayLog() }) return null
     val keys = shared.values.flatMap { it.eaten() }.map { it.key }.toSet()
     return SharedDays(
@@ -104,7 +104,8 @@ private fun DayLog.isSound(): Boolean {
     val words = listOf(note) + extras.map { it.text } + meals.values.flatMap { listOf(it.mealName, it.other) } +
         foods.flatMap { listOf(it.name, it.amount) } + notes.flatMap { listOf(it.slotName, it.text) }
     return waterCups in 0..MAX_CUPS && (weight == null || weight in soundWeights) &&
-        body.values.all { it in soundBodyValues } && meals.size <= MAX_ITEMS && extras.size <= MAX_ITEMS &&
+        body.values.all { it in soundBodyValues } && belly.values.all { it in bellyRange } && meals.size <= MAX_ITEMS &&
+        extras.size <= MAX_ITEMS &&
         foods.size <= MAX_ITEMS && notes.size <= MAX_ITEMS &&
         foods.all { it.count in 1..MAX_COUNT && (it.eaten == null || it.eaten in soundNumbers) } &&
         words.all { it.length <= MAX_TEXT } &&

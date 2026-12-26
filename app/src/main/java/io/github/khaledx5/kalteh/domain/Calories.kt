@@ -78,6 +78,11 @@ private val portions = mapOf(
     SUGAR_FOOD to of("1" to 20),
 )
 
+/** Foods with calories that are known for one of them. "Fruit" and "vegetables" would hide which one it was. */
+internal val countedFoods =
+    portions.filterValues { known -> known.any { it.amount == "1" } }.keys.filterNot { " أو " in it } -
+        setOf("فاكهة", "خضار")
+
 /** The same foods for a plan that is written in English. */
 private val englishPortions = portions.mapNotNull { (name, known) ->
     englishPlanWords[name]?.let { english ->

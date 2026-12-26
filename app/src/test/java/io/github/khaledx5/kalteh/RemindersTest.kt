@@ -1,21 +1,23 @@
 package io.github.khaledx5.kalteh
 
 import io.github.khaledx5.kalteh.domain.Diary
-import io.github.khaledx5.kalteh.domain.DoseTime
+import io.github.khaledx5.kalteh.domain.EVERY_MEAL
 import io.github.khaledx5.kalteh.domain.Language
 import io.github.khaledx5.kalteh.domain.MealLog
-import io.github.khaledx5.kalteh.domain.Medicine
 import io.github.khaledx5.kalteh.domain.Reminder
 import io.github.khaledx5.kalteh.domain.Settings
 import io.github.khaledx5.kalteh.domain.Texts
-import io.github.khaledx5.kalteh.domain.Tracking
 import io.github.khaledx5.kalteh.domain.alarms
 import io.github.khaledx5.kalteh.domain.alarmsBetween
+import io.github.khaledx5.kalteh.domain.betweenMealsReminder
 import io.github.khaledx5.kalteh.domain.nextAlarmTime
-import io.github.khaledx5.kalteh.domain.withDose
+import io.github.khaledx5.kalteh.domain.starterPlan
+import io.github.khaledx5.kalteh.domain.withNewPlan
 import java.time.LocalDate
 import java.time.LocalDateTime
+import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -24,9 +26,6 @@ class RemindersTest {
     private val date = LocalDate.of(2026, 12, 24)
     private val breakfast = MealLog("الفطار", "main", "2026-12-24T14:30")
     private val afterBreakfast = Diary().withDay(date) { it.copy(meals = mapOf("breakfast" to breakfast)) }
-    private val vitamin = Medicine("v", "Vitamin", "2026-12-24T12:00", times = listOf(DoseTime("a", "01:00")))
-    private val onMedicine = Diary(medicines = listOf(vitamin), reminders = emptyList())
-
     private fun at(day: Int, hour: Int, minute: Int = 0) = LocalDateTime.of(2026, 12, day, hour, minute)
 
     @Test
@@ -43,17 +42,44 @@ class RemindersTest {
     fun `it stays quiet when lunch is logged or it is switched off`() {
         val lunch = afterBreakfast.withDay(date) { it.copy(meals = it.meals + ("lunch" to breakfast)) }
         val off = afterBreakfast.copy(reminders = afterBreakfast.reminders.map { it.copy(on = false) })
-        val medicineOnly = afterBreakfast.copy(settings = Settings(tracking = Tracking.MEDICINE))
-        listOf(lunch, off, medicineOnly).forEach { assertTrue(it.alarms(date).isEmpty()) }
+        listOf(lunch, off).forEach { assertTrue(it.alarms(date).isEmpty()) }
     }
 
     @Test
-    fun `a dose after midnight rings until it is taken`() {
-        assertEquals(at(25, 1), onMedicine.nextAlarmTime(at(24, 20)))
-        assertEquals("v/a", onMedicine.alarmsBetween(at(25, 1), at(25, 1, 5)).single().dose?.key)
-        val taken = onMedicine.withDay(date) { it.withDose("v/a", vitamin, at(24, 23)) }
-        assertEquals(at(26, 1), taken.nextAlarmTime(at(24, 23, 30)))
-        assertNull(onMedicine.copy(settings = Settings(medicineAlarms = false)).nextAlarmTime(at(24, 20)))
+    fun `between meals it rings after the last one that was logged, and names the next`() {
+        val diary = afterBreakfast.copy(reminders = listOf(Diary().betweenMealsReminder("m")))
+        val first = diary.alarms(date).single()
+        assertEquals(at(24, 18, 30), first.at)
+        assertEquals("معاد الوجبة الجاية", first.title)
+        val english = diary.copy(settings = Settings(language = Language.ENGLISH))
+        assertEquals("Time for the next meal", english.alarms(date).single().title)
+        assertEquals("عدّى 4 ساعات على الفطار، الجاي: الغدا", first.text)
+
+        val lunch = MealLog("الغدا", "main", "2026-12-24T20:00")
+        val afterLunch = diary.withDay(date) { it.copy(meals = it.meals + ("lunch" to lunch)) }
+        val second = afterLunch.alarms(date).single()
+        assertEquals(at(25, 0), second.at)
+        assertNotEquals("the notice of breakfast goes away", first.tag, second.tag)
+
+        val dinner = MealLog("العشا", "bread", "2026-12-25T00:30")
+        val done = afterLunch.withDay(date) { it.copy(meals = it.meals + ("dinner" to dinner)) }
+        assertTrue(done.alarms(date).isEmpty())
+    }
+
+    @Test
+    fun `a new plan keeps the reminder between meals`() {
+        val diary = Diary(reminders = listOf(Diary().betweenMealsReminder("m")))
+        val moved = diary.withNewPlan(starterPlan(Language.ARABIC), date)
+        assertEquals(EVERY_MEAL to true, moved.reminders.single().run { afterMeal to on })
+    }
+
+    @Test
+    fun `a diary from before still opens, without its medicines`() {
+        val old = """{"medicines":[{"id":"v","name":"Vitamin","since":"2026-12-24T12:00"}],
+            "settings":{"tracking":"MEDICINE","medicineAlarms":true},
+            "days":{"2026-12-24":{"waterCups":3,"doses":{"v/a":{"medicineId":"v","name":"Vitamin","dose":1.0,"unit":"TABLET","time":"2026-12-24T21:00"}}}}}"""
+        val diary = Json { ignoreUnknownKeys = true }.decodeFromString<Diary>(old)
+        assertEquals(3, diary.day(date).waterCups)
     }
 
     @Test

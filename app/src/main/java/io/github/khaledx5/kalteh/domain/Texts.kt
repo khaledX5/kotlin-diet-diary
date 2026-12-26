@@ -7,6 +7,7 @@ import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
+import kotlin.math.abs
 
 private val arabicDays = mapOf(
     DayOfWeek.SATURDAY to "السبت",
@@ -37,6 +38,7 @@ class Texts(val language: Language) {
     val appName = t("كلت إيه؟", "What did you eat?")
     val loading = t("طبقك بيتجهّز", "Getting your plate ready")
     val cancel = t("إلغاء", "Cancel")
+    val confirm = t("تأكيد", "Confirm")
     val ok = t("تمام", "OK")
     val save = t("احفظ", "Save")
     val log = t("سجّل", "Log")
@@ -182,15 +184,67 @@ class Texts(val language: Language) {
     val suggest = t("اقترح عليّا", "Suggest a meal")
     val suggestAgain = t("اقتراح تاني", "Another suggestion")
     val details = t("تفاصيل", "Details")
+
+    /** The language the speech app listens for. */
+    val speechLanguage = t("ar-EG", "en-US")
+    val sayMeal = t("قول أكلت إيه", "Say what you ate")
+    val sayMore = t("قول حاجة كمان", "Say something more")
+    val speechExample = t("زي: فول وطعمية وبيضتين", "Such as: two eggs, bread and cheese")
+    val checkHeard = t("راجع الأصناف والكميات، وبعدها احفظ.", "Check the foods and amounts, then save.")
+    val heardNoFood = t("ملقتش أكل في الكلام ده. جرّب تاني.", "No food was found in that. Try again.")
+    val noSpeechApp = t(
+        "مفيش تطبيق على الموبايل بيحوّل الصوت لكلام. نزّل تطبيق Google وجرّب تاني.",
+        "This phone has no app that turns speech into text. Install the Google app and try again.",
+    )
+
+    fun heard(said: String) = t("سمعت: \"$said\"", "Heard: \"$said\"")
+
+    val heardOffPlan = t(
+        "دول مش في خطة الوجبة دي. دوس على الصنف عشان تضيفه للخطة، أو تكتبه في تفاصيل اللي أكلته بره النظام:",
+        "These are not in the plan of this meal. Tap one to add it to the plan, or to write it as eaten off the plan:",
+    )
+    val offPlanLeft = t(
+        "اللي مش هتختار له حاجة هيتكتب في بره النظام لما تحفظ.",
+        "What you leave is written as off the plan when you save.",
+    )
+
+    fun notInPlan(food: String) = t("\"$food\" مش في خطتك", "\"$food\" is not in your plan")
+    val toPlan = t("ضيفه للخطة", "Add to the plan")
+    val toDetails = t("بره النظام", "Off the plan")
+    val toPlanHint = t(
+        "لو حابب، ضيفه وهيتحفظ في خطة الوجبة دي، وهتلاقيه كل مرة.",
+        "If you like, add it: it stays in the plan of this meal, and is there every time.",
+    )
+    val toDetailsHint = t(
+        "هيتكتب في التفاصيل تحت للمرة دي بس، والخطة مش هتتغيّر.",
+        "It is written in the details below, only this time. The plan does not change.",
+    )
+    val whichSlot = t("تحت أي جزء؟", "Under which part?")
+    val addToPlan = t("ضيف واحفظ", "Add and save")
+    val writeIt = t("اكتبه في التفاصيل", "Write it in the details")
+    val didNotEat = t("ما أكلتوش، شيله", "I did not eat it, remove it")
+
+    fun addedToPlan(food: String) = t("\"$food\" اتضاف لخطتك", "\"$food\" is in your plan now")
+
+    fun wroteInDetails(food: String) = t("\"$food\" اتكتب في التفاصيل", "\"$food\" is written in the details")
     val slotNote = t("اكتب تعليق (لو حابب)", "Add a comment (optional)")
     val usualNotes = t("كتبتها قبل كده:", "You wrote before:")
     val ateOffPlan = t("أكلت حاجة بره النظام؟", "Did you eat anything off the plan?")
     val readyFood = t("أكل جاهز أو مقلي", "Fast or fried food")
     val deleteMeal = t("امسح تسجيل الوجبة", "Delete this meal log")
+    val deleteMealHint = t(
+        "كل اللي سجلته في الوجبة دي هيتمسح، ومش هينفع يرجع.",
+        "All that you logged in this meal goes, and it cannot come back.",
+    )
+
+    fun deleteMealTitle(log: MealLog) =
+        t("تمسح تسجيل \"${plan(log.mealName)}\"؟", "Delete the log of \"${plan(log.mealName)}\"?")
+
+    fun saveMealTitle(log: MealLog) = t("هتحفظ ${plan(log.mealName)}؟", "Save ${plan(log.mealName)}?")
     val saveMeal = t("احفظ الوجبة", "Save meal")
     val whenEaten = t("أكلت الساعة كام؟", "When did you eat?")
     val tooMuch = t("زيادة عن المطلوب", "More than needed")
-    val done = t("تمام ✅", "Done ✅")
+    val done = t("تمام", "Done")
     val lessThanPlanned = t("أقل من المطلوب", "Less than planned")
     val pickOne = t("اختار واحد", "Pick one")
     val waitsForDoctor = t(" • مستني المدرّب", " • waits for the coach")
@@ -207,58 +261,6 @@ class Texts(val language: Language) {
     val mealName = t("اسم الوجبة", "Meal name")
     val foodExample = t("صنف، زي تفاحة", "A food, such as an apple")
 
-    // Medicines
-    val medicines = t("الأدوية", "Medicines")
-    val addMedicine = t("ضيف دوا", "Add a medicine")
-    val newMedicine = t("دوا جديد", "New medicine")
-    val stopMedicine = t("وقّف الدوا ده", "Stop this medicine")
-    val medicineName = t("اسم الدوا", "Medicine name")
-    val doseAmount = t("الجرعة", "Dose")
-    val doseTimes = t("المواعيد", "Times")
-    val timesADay = t("كام مرة في اليوم", "Times a day")
-    val whenNeeded = t("عند اللزوم", "when needed")
-    val whenNeededHint =
-        t("من غير مواعيد: بتسجّله بـ + وقت ما تاخده.", "No fixed times: log it with + when you take it.")
-    val onDays = t("في أيام إيه؟", "On which days?")
-    val everyDay = t("كل يوم", "Every day")
-    val medicineNote = t("ملاحظة، زي: بعد الأكل", "A note, such as: after food")
-    val takeIt = t("أخدته", "Taken")
-    val undo = t("تراجع", "Undo")
-
-    fun unit(unit: DoseUnit) = when (unit) {
-        DoseUnit.TABLET -> t("قرص", "tablet")
-        DoseUnit.CAPSULE -> t("كبسولة", "capsule")
-        DoseUnit.SPOON -> t("معلقة", "spoon")
-        DoseUnit.ML -> t("مل", "ml")
-        DoseUnit.DROP -> t("نقطة", "drop")
-        DoseUnit.INJECTION -> t("حقنة", "injection")
-        DoseUnit.PUFF -> t("بخة", "puff")
-        DoseUnit.SACHET -> t("كيس", "sachet")
-    }
-
-    fun dose(amount: Double, unit: DoseUnit) = "${number(amount)} ${unit(unit)}"
-
-    fun firstDose(due: LocalDateTime, today: LocalDate): String {
-        val day = if (due.toLocalDate() == today) this.today else day(due.toLocalDate())
-        return t("اتضاف. أول جرعة: ", "Added. First dose: ") + day + comma + time(due.toString())
-    }
-
-    fun doseNumber(number: Int) = t("الجرعة $number", "Dose $number")
-
-    fun doseLine(dose: Dose) = "${dose(dose.medicine.dose, dose.medicine.unit)}$comma${time(dose.due.toString())}"
-
-    fun lateDose(dose: Dose) = doseLine(dose) + t(" (فات معاده)", " (late)")
-
-    fun takenAt(log: DoseLog) = "✓ ${dose(log.dose, log.unit)}$comma${time(log.time)}"
-
-    fun takenLine(log: DoseLog) = "${log.name}: ${takenAt(log)}"
-
-    fun schedule(medicine: Medicine): String {
-        val times = medicine.times.joinToString(comma) { clock(LocalTime.parse(it.time)) }.ifEmpty { whenNeeded }
-        val days = medicine.days.sorted().joinToString(comma, transform = ::weekDay)
-        return listOf(dose(medicine.dose, medicine.unit), times, days).filter { it.isNotEmpty() }.joinToString(" • ")
-    }
-
     // Sleep, weight and body tests
     val sleep = t("النوم", "Sleep")
     val sleepCount = t("نمت كام مرة", "Times you slept")
@@ -268,6 +270,46 @@ class Texts(val language: Language) {
     val changeWeight = t("تغيير الوزن", "Change the weight")
     val removeWeight = t("إزالة الوزن", "Remove the weight")
     val weightDue = t("معاد الوزن", "Time to weigh yourself")
+    val bellyTitle = t("محيط البطن", "Around the belly")
+    val bellyHint = t(
+        "لف المازورة مكان الخط الأحمر في الصورة، من غير ما تشد.",
+        "Put the tape where the red line is in the picture, without pulling it tight.",
+    )
+    val measureBelly = t("قيس محيط البطن", "Measure around the belly")
+    val saveBelly = t("احفظ المقاسات", "Save the measures")
+    val changeBelly = t("عدّل المقاسات", "Edit the measures")
+    val removeBelly = t("امسح المقاسات", "Remove the measures")
+    val centimeters = t("سم", "cm")
+
+    fun bellyLine(line: BellyLine) = when (line) {
+        BellyLine.ABOVE -> t("محيط أعلى السرة", "Above the navel")
+        BellyLine.NAVEL -> t("محيط السرة", "At the navel")
+        BellyLine.BELOW -> t("محيط أسفل السرة", "Below the navel")
+    }
+
+    fun belly(line: BellyLine, cm: Double) = "${bellyLine(line)}: ${number(cm)} $centimeters"
+
+    fun bellyLines(values: Map<BellyLine, Double>) =
+        BellyLine.entries.mapNotNull { line -> values[line]?.let { belly(line, it) } }
+
+    /** The last measure, and how far [now] is from it once there is one. */
+    fun bellyBefore(last: Double, now: Double?): String {
+        val before = t("آخر مرة: ${number(last)} سم", "Last time: ${number(last)} cm")
+        return listOfNotNull(before, now?.let { bellyMoved(it - last) }).joinToString(comma)
+    }
+
+    private fun bellyMoved(change: Double): String? {
+        val by = number(abs(change))
+        return when {
+            by == "0" -> null
+            change < 0 -> t("نزل $by سم", "$by cm less")
+            else -> t("زاد $by سم", "$by cm more")
+        }
+    }
+
+    /** The last measure of some days, and how far it is from [first]. */
+    fun bellyOverDays(line: BellyLine, first: Double, last: Double) =
+        listOfNotNull(belly(line, last), bellyMoved(last - first)).joinToString(comma)
     val weighEveryTitle = t("بتوزن نفسك كل قد إيه؟", "How often do you weigh yourself?")
     val bodyTest = t("قياسات الجسم", "Body measurements")
     val addBodyTest = t("قياسات الجسم (من صورة أو بإيدك)", "Body measurements (photo or typed)")
@@ -433,7 +475,14 @@ class Texts(val language: Language) {
 
     // Reminders
     val reminders = t("المنبهات", "Reminders")
-    val medicineAlarms = t("يرن في مواعيد الأدوية", "Ring at medicine times")
+    val everyDay = t("كل يوم", "Every day")
+    val reminderTimes = t("المواعيد", "Times")
+    val betweenMeals = t("منبه بين الوجبات", "Remind me between meals")
+    val everyMeal = t("كل وجبة", "Every meal")
+    val everyMealHint = t(
+        "بيتحسب من آخر وجبة سجّلتها، ومش بيرن بعد آخر وجبة في اليوم.",
+        "Counts from the last meal you logged, and stays quiet after the last meal of the day.",
+    )
     val addReminder = t("ضيف منبه", "Add a reminder")
     val newReminder = t("منبه جديد", "New reminder")
     val deleteReminder = t("امسح المنبه", "Delete this reminder")
@@ -453,8 +502,6 @@ class Texts(val language: Language) {
     val mayRingLate = t("المنبه ممكن يتأخر كام دقيقة.", "Reminders may ring some minutes late.")
     val ringOnTime = t("خلّيه يرن في معاده بالظبط", "Let them ring on time")
 
-    fun timeFor(medicine: Medicine) = t("معاد الدوا: ${medicine.name}", "Time for ${medicine.name}")
-
     fun sinceMeal(minutes: Int, meal: String) =
         t("عدّى ${duration(minutes)} على $meal", "${duration(minutes)} since ${plan(meal)}")
 
@@ -470,6 +517,9 @@ class Texts(val language: Language) {
     )
 
     fun reminderTime(reminder: Reminder, plan: Plan): String {
+        if (reminder.afterMeal == EVERY_MEAL) {
+            return t("بعد كل وجبة بـ${duration(reminder.minutes)}", "${duration(reminder.minutes)} after every meal")
+        }
         val meal = plan.meals.find { it.id == reminder.afterMeal }?.name
         if (meal == null && reminder.afterMeal != null) return reminderWithoutMeal
         if (meal !=
@@ -620,7 +670,6 @@ class Texts(val language: Language) {
 
     // Settings
     val look = t("المظهر", "Look")
-    val trackingTitle = t("بتابع إيه؟", "What do you follow?")
     val languageTitle = t("اللغة", "Language")
     val mealTimes = t("مواعيد الوجبات", "Meal times")
     val mealFrom = t("من", "From")
@@ -641,12 +690,6 @@ class Texts(val language: Language) {
         ThemeMode.SYSTEM -> t("زي الموبايل", "Same as phone")
         ThemeMode.LIGHT -> t("نهاري", "Light")
         ThemeMode.DARK -> t("مسائي", "Dark")
-    }
-
-    fun tracking(tracking: Tracking) = when (tracking) {
-        Tracking.BOTH -> t("أكل وأدوية", "Food and medicines")
-        Tracking.FOOD -> t("أكل بس", "Food only")
-        Tracking.MEDICINE -> t("أدوية بس", "Medicines only")
     }
 
     fun litersText(amount: Double) = t("${number(amount)} لتر", "${number(amount)} L")

@@ -23,6 +23,7 @@ import io.github.khaledx5.kalteh.domain.BodyValue
 import io.github.khaledx5.kalteh.domain.Diary
 import io.github.khaledx5.kalteh.domain.Sleep
 import io.github.khaledx5.kalteh.domain.bodyPrompt
+import io.github.khaledx5.kalteh.domain.lastBelly
 import io.github.khaledx5.kalteh.domain.lastSleep
 import io.github.khaledx5.kalteh.domain.lastWeight
 import io.github.khaledx5.kalteh.domain.parseBodyTest
@@ -71,6 +72,14 @@ fun WeightAndNote(model: AppViewModel, diary: Diary, date: LocalDate, onBody: ()
             DayWeight(day.weight, last) { model.changeDay(date) { d -> d.copy(weight = it) } }
         }
         last?.let { Text(texts.weightBefore(it, day.weight), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        key(date, day.belly) {
+            BellyPart(
+                day.belly,
+                diary.lastBelly(date),
+                model.bellyDrafts[date],
+                { if (it == null) model.bellyDrafts -= date else model.bellyDrafts[date] = it },
+            ) { belly -> model.changeDay(date) { it.copy(belly = belly) } }
+        }
         if (day.body.isNotEmpty()) Text(texts.bodyLine(day.body))
         val isNew = day.body.isEmpty()
         LineButton(onBody, icon = if (isNew) R.drawable.ic_add else R.drawable.ic_edit) {
@@ -129,7 +138,7 @@ private fun WeightStepper(
     WEIGHT_STEP,
     weightRange,
     onValid,
-    onWeight,
+    onValue = onWeight,
 )
 
 /** The numbers of one body test, typed or read from its photo, seen by the user before they are saved. */

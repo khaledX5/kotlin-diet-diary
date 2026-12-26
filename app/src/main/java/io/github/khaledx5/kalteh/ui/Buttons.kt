@@ -79,6 +79,20 @@ fun SoftButton(
     PressButton(onClick, modifier, enabled, icon, look, content)
 }
 
+/** A step that helps too, beside a [SoftButton] that it must not be taken for. */
+@Composable
+fun SunnyButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    @DrawableRes icon: Int? = null,
+    content: @Composable RowScope.() -> Unit,
+) = with(MaterialTheme.colorScheme) {
+    val isDark = surface.luminance() < 0.5f
+    val lip = if (isDark) lerp(tertiaryContainer, Color.White, LIP_SHADE) else shaded(tertiaryContainer)
+    PressButton(onClick, modifier, enabled, icon, ButtonLook(tertiaryContainer, onTertiaryContainer, lip), content)
+}
+
 /** One of many of its kind, such as adding another. */
 @Composable
 fun LineButton(

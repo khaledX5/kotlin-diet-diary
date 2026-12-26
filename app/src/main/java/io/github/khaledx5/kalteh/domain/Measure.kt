@@ -44,7 +44,7 @@ data class Measure(val low: Double, val high: Double, val unit: String, val isNu
     fun onePortionMore(eaten: Double?): Double = if (eaten == null) low else maxOf(eaten, high) + high
 }
 
-private fun westernDigits(text: String) =
+internal fun westernDigits(text: String) =
     text.map { if (it in '٠'..'٩') '0' + (it - ARABIC_ZERO) else it }.joinToString("").replace('٫', '.')
 
 fun measure(amount: String): Measure {

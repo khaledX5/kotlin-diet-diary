@@ -38,21 +38,7 @@ fun FoodDialog(food: Food, onClose: () -> Unit, onDelete: (() -> Unit)? = null, 
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(name, { name = it }, label = { Text(texts.foodName) })
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    val less = steppedAmount(amount, -1)
-                    val more = steppedAmount(amount, 1)
-                    StepButton("−", texts.less(texts.foodAmount), less != null) { less?.let { amount = it } }
-                    OutlinedTextField(
-                        amount,
-                        { amount = it },
-                        Modifier.weight(1f),
-                        label = { Text(texts.foodAmount) },
-                    )
-                    StepButton("+", texts.more(texts.foodAmount), more != null) { more?.let { amount = it } }
-                }
+                AmountField(amount) { amount = it }
                 CountStepper(texts.foodWorth, points, pointsRange) { points = it }
                 Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
                     Text(texts.waitsForAnswer)
@@ -78,4 +64,17 @@ fun FoodDialog(food: Food, onClose: () -> Unit, onDelete: (() -> Unit)? = null, 
         },
         dismissButton = { QuietButton(onClose) { Text(texts.cancel) } },
     )
+}
+
+/** An amount of a plan, typed or moved by its number. */
+@Composable
+fun AmountField(amount: String, onAmount: (String) -> Unit) {
+    val texts = LocalTexts.current
+    val less = steppedAmount(amount, -1)
+    val more = steppedAmount(amount, 1)
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        StepButton("−", texts.less(texts.foodAmount), less != null) { less?.let(onAmount) }
+        OutlinedTextField(amount, onAmount, Modifier.weight(1f), label = { Text(texts.foodAmount) })
+        StepButton("+", texts.more(texts.foodAmount), more != null) { more?.let(onAmount) }
+    }
 }

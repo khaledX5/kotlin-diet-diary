@@ -8,7 +8,6 @@ import android.content.Context
 import android.content.Intent
 import android.media.AudioAttributes
 import android.media.RingtoneManager
-import androidx.core.net.toUri
 import io.github.khaledx5.kalteh.MainActivity
 import io.github.khaledx5.kalteh.R
 import io.github.khaledx5.kalteh.domain.Alarm
@@ -48,19 +47,16 @@ class ReminderNotices(private val context: Context) {
             .setContentTitle(alarm.title)
             .setContentText(alarm.text)
             .setCategory(Notification.CATEGORY_REMINDER)
-            // Hides the medicine on a locked phone that is set to hide private notifications.
+            // Hides it on a locked phone that is set to hide private notifications.
             .setVisibility(Notification.VISIBILITY_PRIVATE)
-            // Left alone, Android folds several into one and hides their buttons.
+            // Left alone, Android folds several into one.
             .setGroup(alarm.tag)
             .setContentIntent(open)
             .setAutoCancel(true)
-        alarm.dose?.let {
-            notice.addAction(Notification.Action.Builder(null, texts.takeIt, takenIntent(alarm)).build())
-        }
         manager.notify(alarm.tag, 0, notice.build())
     }
 
-    /** A dose taken in the app, or a deleted reminder, takes its notice away. */
+    /** A later meal that was logged, or a deleted reminder, takes the notice away. */
     fun clearAnswered(diary: Diary) {
         val today = diaryDate(LocalDateTime.now())
         val waiting = listOf(today.minusDays(1), today).flatMap(diary::alarms).map { it.tag }.toSet()
@@ -68,14 +64,4 @@ class ReminderNotices(private val context: Context) {
             manager.cancel(it.tag, it.id)
         }
     }
-
-    // The data makes every dose's intent a different one; extras alone would not.
-    private fun takenIntent(alarm: Alarm): PendingIntent = PendingIntent.getBroadcast(
-        context,
-        0,
-        Intent(context, ReminderReceiver::class.java).setAction(ACTION_TAKEN)
-            .setData("dose:${alarm.tag}".toUri()).putExtra(EXTRA_AT, alarm.at.toString())
-            .putExtra(EXTRA_DOSE, alarm.key),
-        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-    )
 }

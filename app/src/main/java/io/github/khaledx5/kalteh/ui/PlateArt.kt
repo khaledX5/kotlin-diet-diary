@@ -59,7 +59,7 @@ private fun artOf(foodId: String, name: String, slotId: String, art: FoodArt?): 
     (art ?: artFor(name).takeIf { foodId !in byFood })?.let(::drawableOf)
         ?: byFood[foodId] ?: bySlot[slotId] ?: R.drawable.food_leaf
 
-private fun artOf(food: EatenFood) = artOf(food.foodId, food.name, food.slotId, food.art)
+fun artOf(food: EatenFood) = artOf(food.foodId, food.name, food.slotId, food.art)
 
 /** The pictures of what was really logged: a half-logged meal leaves its part of the plate half empty. */
 fun pieces(log: MealLog?): List<Int> = log?.foods.orEmpty().map(::artOf).distinct().take(MAX_PIECES)

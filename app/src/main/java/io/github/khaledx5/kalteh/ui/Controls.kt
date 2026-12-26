@@ -37,6 +37,7 @@ import io.github.khaledx5.kalteh.domain.Texts
 import io.github.khaledx5.kalteh.domain.stepped
 import io.github.khaledx5.kalteh.domain.typedNumber
 import java.time.LocalTime
+import java.util.UUID
 
 const val QUARTER_HOUR = 15
 
@@ -128,6 +129,7 @@ fun NumberStepper(
     step: Double,
     range: ClosedFloatingPointRange<Double>,
     onValid: (Boolean) -> Unit = {},
+    label: String = name,
     onValue: (Double?) -> Unit,
 ) {
     val texts = LocalTexts.current
@@ -148,7 +150,7 @@ fun NumberStepper(
                 if (number != null || it.isBlank()) onValue(number)
             },
             Modifier.weight(1f),
-            label = { Text(name) },
+            label = { Text(label) },
             isError = typed.isNotBlank() && typedNumber(typed)?.let(range::contains) != true,
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
@@ -170,3 +172,5 @@ fun TimeDialog(title: String, start: LocalTime, onClose: () -> Unit, onPick: (Lo
         dismissButton = { QuietButton(onClose) { Text(texts.cancel) } },
     )
 }
+
+fun newId(): String = UUID.randomUUID().toString()

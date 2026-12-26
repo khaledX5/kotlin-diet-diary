@@ -117,7 +117,7 @@ fun Client.diary(language: Language) = Diary(
     plan = followed ?: plan,
     days = days,
     checkupDay = checkupDay,
-    settings = Settings(language = language, tracking = Tracking.FOOD, activity = activity),
+    settings = Settings(language = language, activity = activity),
     reminders = emptyList(),
     calories = calories,
 )

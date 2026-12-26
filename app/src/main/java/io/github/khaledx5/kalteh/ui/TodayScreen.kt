@@ -34,6 +34,7 @@ import io.github.khaledx5.kalteh.domain.ExtraKind
 import io.github.khaledx5.kalteh.domain.Meal
 import io.github.khaledx5.kalteh.domain.MealLog
 import io.github.khaledx5.kalteh.domain.diaryTime
+import io.github.khaledx5.kalteh.domain.lastOpenDate
 import io.github.khaledx5.kalteh.domain.mealsOutsidePlan
 import io.github.khaledx5.kalteh.domain.ownMealId
 import io.github.khaledx5.kalteh.domain.ownMeals
@@ -45,10 +46,11 @@ import java.time.LocalTime
 @Composable
 fun DateBar(date: LocalDate, today: LocalDate, onDate: (LocalDate) -> Unit) {
     val texts = LocalTexts.current
+    val last = lastOpenDate(LocalDateTime.now())
     Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
         StickerButton(texts.dayBefore, Towards.START) { onDate(date.minusDays(1)) }
         DaySticker(date, today, Modifier.weight(1f))
-        StickerButton(texts.dayAfter, Towards.END, enabled = date < today) { onDate(date.plusDays(1)) }
+        StickerButton(texts.dayAfter, Towards.END, enabled = date < last) { onDate(date.plusDays(1)) }
     }
 }
 
@@ -60,13 +62,11 @@ fun TodayScreen(
     today: LocalDate,
     onDate: (LocalDate) -> Unit,
     onMeal: (String) -> Unit,
-    onMedicine: (String) -> Unit,
     onBody: () -> Unit,
     onPlan: () -> Unit,
     scroll: ScrollState,
 ) {
     val day = diary.day(date)
-    val follow = diary.settings.tracking
     var adding by remember { mutableStateOf<ExtraKind?>(null) }
     val addExtra = { kind: ExtraKind, text: String ->
         val time = if (date == today) LocalDateTime.now() else diaryTime(date, LocalTime.now())
@@ -86,23 +86,18 @@ fun TodayScreen(
                 ),
             ) { list.forEach { Text("• $it", Modifier.padding(16.dp, 6.dp)) } }
         }
-        if (follow.food) {
-            if (diary.plan.meals.isEmpty()) NoPlanCard(onPlan) else DayPlate(diary.plan.meals, day, onMeal)
-            diary.plan.meals.firstOrNull { it.id !in day.meals }?.let { NextMeal(it) { onMeal(it.id) } }
-            diary.plan.meals.forEach { meal -> day.meals[meal.id]?.let { MealCard(meal, it) { onMeal(meal.id) } } }
-            OutsidePlanCard(diary.mealsOutsidePlan(day)) { gone ->
-                model.changeDay(date) { it.copy(meals = it.meals - gone) }
-            }
-            OwnMealsCard(day, onMeal)
+        if (diary.plan.meals.isEmpty()) NoPlanCard(onPlan) else DayPlate(diary.plan.meals, day, onMeal)
+        diary.plan.meals.firstOrNull { it.id !in day.meals }?.let { NextMeal(it) { onMeal(it.id) } }
+        diary.plan.meals.forEach { meal -> day.meals[meal.id]?.let { MealCard(meal, it) { onMeal(meal.id) } } }
+        OutsidePlanCard(diary.mealsOutsidePlan(day)) { gone ->
+            model.changeDay(date) { it.copy(meals = it.meals - gone) }
         }
-        if (follow.medicine) MedicinesCard(model, diary, date, today, onMedicine)
-        if (follow.food) {
-            WaterCard(day.waterCups, diary.plan.rules.waterLiters) { cups ->
-                model.changeDay(date) { it.copy(waterCups = (it.waterCups + cups).coerceAtLeast(0)) }
-            }
-            ExtrasCard(day.extras, { if (it == ExtraKind.SUGAR) addExtra(it, "") else adding = it }) { gone ->
-                model.changeDay(date) { it.copy(extras = it.extras - gone) }
-            }
+        OwnMealsCard(day, onMeal)
+        WaterCard(day.waterCups, diary.plan.rules.waterLiters) { cups ->
+            model.changeDay(date) { it.copy(waterCups = (it.waterCups + cups).coerceAtLeast(0)) }
+        }
+        ExtrasCard(day.extras, { if (it == ExtraKind.SUGAR) addExtra(it, "") else adding = it }) { gone ->
+            model.changeDay(date) { it.copy(extras = it.extras - gone) }
         }
         SleepCard(diary, date) { sleep -> model.changeDay(date) { it.copy(sleep = sleep) } }
         WeightAndNote(model, diary, date, onBody)
@@ -210,7 +205,12 @@ private fun MealNotes(log: MealLog) {
 fun MealStatus(log: MealLog) {
     val texts = LocalTexts.current
     val colors = MaterialTheme.colorScheme
-    if (log.complete) Text(texts.mealComplete, color = colors.secondary, style = MaterialTheme.typography.titleSmall)
+    if (log.complete) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            StickerArt(R.drawable.sticker_done, 34.dp)
+            Text(texts.mealComplete, color = colors.secondary, style = MaterialTheme.typography.titleSmall)
+        }
+    }
     if (log.missing.isNotEmpty()) Text(texts.missingLine(log), color = colors.tertiary)
     if (log.over.isNotEmpty()) Text(texts.overLine(log), color = colors.tertiary)
 }

@@ -20,14 +20,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import io.github.khaledx5.kalteh.BuildConfig
 import io.github.khaledx5.kalteh.domain.Diary
 import io.github.khaledx5.kalteh.domain.Language
 import io.github.khaledx5.kalteh.domain.Meal
 import io.github.khaledx5.kalteh.domain.Rules
 import io.github.khaledx5.kalteh.domain.Settings
 import io.github.khaledx5.kalteh.domain.ThemeMode
-import io.github.khaledx5.kalteh.domain.Tracking
 import io.github.khaledx5.kalteh.domain.WeighEvery
 import java.time.LocalTime
 
@@ -54,13 +52,6 @@ fun SettingsScreen(
     ) {
         Text(texts.tabSettings, style = MaterialTheme.typography.headlineMedium)
         account()
-        if (BuildConfig.FULL) {
-            Section(texts.trackingTitle) {
-                Choices(Tracking.entries.map(texts::tracking), settings.tracking.ordinal) { i ->
-                    onChange { it.copy(settings = it.settings.copy(tracking = Tracking.entries[i])) }
-                }
-            }
-        }
         RemindersSection(diary, onChange, onReminder)
         AppSections(settings) { edit -> onChange { it.copy(settings = edit(it.settings)) } }
         Section(texts.weighEveryTitle) {
@@ -68,14 +59,12 @@ fun SettingsScreen(
                 onChange { it.copy(settings = it.settings.copy(weighEvery = WeighEvery.entries[i])) }
             }
         }
-        if (settings.tracking.food) {
-            if (diary.plan.meals.isNotEmpty()) {
-                Section(texts.mealTimes) {
-                    diary.plan.meals.forEach { meal -> MealTimeRow(meal) { editing = meal } }
-                }
+        if (diary.plan.meals.isNotEmpty()) {
+            Section(texts.mealTimes) {
+                diary.plan.meals.forEach { meal -> MealTimeRow(meal) { editing = meal } }
             }
-            RulesSection(diary.plan.rules) { rules -> onChange { it.copy(plan = it.plan.copy(rules = rules)) } }
         }
+        RulesSection(diary.plan.rules) { rules -> onChange { it.copy(plan = it.plan.copy(rules = rules)) } }
         Section(texts.checkupDay) {
             Text(texts.checkupHint)
             Choices(weekDays.map(texts::weekDay), weekDays.indexOf(diary.checkupDay)) { i ->

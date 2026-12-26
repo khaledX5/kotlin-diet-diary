@@ -89,7 +89,7 @@ private fun reportDay(diary: Diary, date: LocalDate, hours: Hours?): ReportDay {
         texts.waterTotal(day.waterCups),
         day.sleep.takeIf { it.isNotEmpty() }?.let(texts::sleepLine),
         day.weight?.let(texts::weight),
-    ).takeIf { hours == null }.orEmpty()
+    ).plus(texts.bellyLines(day.belly)).takeIf { hours == null }.orEmpty()
     val note = day.note.takeIf { it.isNotBlank() && hours == null }?.let(texts::note)
     return ReportDay(texts.day(date), planned + fromOlderPlan + extras, totals, note)
 }
@@ -105,7 +105,17 @@ private fun summary(diary: Diary, dates: List<LocalDate>, reportDays: List<Repor
         texts.count(texts.readyTag, logs.count { it.ready }),
         texts.count(texts.extra(ExtraKind.SUPERMARKET), market),
         lastWeight?.let(texts::lastWeight),
-    )
+    ) + if (hours == null) bellySummary(diary, dates) else emptyList()
+}
+
+/** Counted from the last measure before these days, or else from the first one in them. */
+private fun bellySummary(diary: Diary, dates: List<LocalDate>): List<String> {
+    val before = diary.lastBelly(dates.first())
+    return BellyLine.entries.mapNotNull { line ->
+        val measures = dates.mapNotNull { diary.day(it).belly[line] }
+        if (measures.isEmpty()) return@mapNotNull null
+        diary.texts.bellyOverDays(line, before[line] ?: measures.first(), measures.last())
+    }
 }
 
 /** Of several days, those before the first entry and after [today] stay out, so the totals are fair. */

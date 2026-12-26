@@ -35,7 +35,9 @@ import androidx.core.net.toUri
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import io.github.khaledx5.kalteh.R
 import io.github.khaledx5.kalteh.domain.Diary
+import io.github.khaledx5.kalteh.domain.EVERY_MEAL
 import io.github.khaledx5.kalteh.domain.Reminder
+import io.github.khaledx5.kalteh.domain.betweenMealsReminder
 import io.github.khaledx5.kalteh.domain.texts
 import io.github.khaledx5.kalteh.kaltEh
 import io.github.khaledx5.kalteh.reminders.REMINDER_CHANNEL
@@ -50,14 +52,6 @@ fun RemindersSection(diary: Diary, onChange: ((Diary) -> Diary) -> Unit, onOpen:
     val context = LocalContext.current
     Section(texts.reminders) {
         AlarmAccess()
-        if (diary.settings.tracking.medicine) {
-            Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                Text(texts.medicineAlarms, Modifier.weight(1f))
-                Switch(diary.settings.medicineAlarms, { on ->
-                    onChange { it.copy(settings = it.settings.copy(medicineAlarms = on)) }
-                })
-            }
-        }
         diary.reminders.forEach { reminder ->
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
                 Column(
@@ -69,6 +63,11 @@ fun RemindersSection(diary: Diary, onChange: ((Diary) -> Diary) -> Unit, onOpen:
                 }
                 Switch(reminder.on, { on -> onChange { it.withReminder(reminder.copy(on = on)) } })
             }
+        }
+        if (diary.plan.meals.size > 1 && diary.reminders.none { it.afterMeal == EVERY_MEAL }) {
+            SoftButton({
+                onChange { it.copy(reminders = it.reminders + it.betweenMealsReminder(newId())) }
+            }, icon = R.drawable.ic_add) { Text(texts.betweenMeals) }
         }
         LineButton({ onOpen(newId()) }, icon = R.drawable.ic_add) { Text(texts.addReminder) }
         QuietButton({ openSoundSettings(context, diary) }) { Text(texts.reminderSound) }
@@ -129,7 +128,6 @@ fun ReminderScreen(model: AppViewModel, diary: Diary, id: String, onDone: () -> 
     val texts = LocalTexts.current
     val saved = diary.reminders.find { it.id == id }
     val meals = diary.plan.meals
-    val canFollowMeal = diary.settings.tracking.food && meals.isNotEmpty()
     var draft by remember { mutableStateOf(saved?.copy(text = texts.plan(saved.text)) ?: Reminder(id, "")) }
     FormScreen(
         if (saved == null) texts.newReminder else texts.plan(saved.text),
@@ -154,21 +152,27 @@ fun ReminderScreen(model: AppViewModel, diary: Diary, id: String, onDone: () -> 
                 label = { Text(texts.reminderText) },
                 singleLine = true,
             )
-            if (canFollowMeal) {
+            // A reminder that lost its meal can still be given a fixed time.
+            if (meals.isNotEmpty() || draft.afterMeal != null) {
                 Choices(listOf(texts.atFixedTime, texts.afterAMeal), if (draft.afterMeal == null) 0 else 1) {
-                    draft = draft.copy(afterMeal = if (it == 0) null else meals.first().id)
+                    draft = draft.copy(afterMeal = if (it == 0) null else meals.firstOrNull()?.id ?: draft.afterMeal)
                 }
             }
         }
         if (draft.afterMeal == null) {
-            Section(texts.doseTimes) {
+            Section(texts.reminderTimes) {
                 TimeStepper(texts.ringsAt, LocalTime.parse(draft.time)) { draft = draft.copy(time = it.toString()) }
                 DaysPicker(draft.days) { draft = draft.copy(days = it) }
             }
         } else {
             Section(texts.afterWhichMeal) {
-                Choices(meals.map { texts.plan(it.name) }, meals.indexOfFirst { it.id == draft.afterMeal }) {
-                    draft = draft.copy(afterMeal = meals[it].id)
+                // There is nothing between the meals of a plan with one.
+                val every = listOf(EVERY_MEAL to texts.everyMeal).filter {
+                    meals.size > 1 || draft.afterMeal == EVERY_MEAL
+                }
+                val choices = every + meals.map { it.id to texts.plan(it.name) }
+                Choices(choices.map { it.second }, choices.indexOfFirst { it.first == draft.afterMeal }) {
+                    draft = draft.copy(afterMeal = choices[it].first)
                 }
                 Stepper(
                     texts.afterHowLong,
@@ -176,7 +180,8 @@ fun ReminderScreen(model: AppViewModel, diary: Diary, id: String, onDone: () -> 
                     draft.minutes > delayRange.first,
                     draft.minutes < delayRange.last,
                 ) { draft = draft.copy(minutes = (draft.minutes + it * QUARTER_HOUR).coerceIn(delayRange)) }
-                Text(texts.afterMealHint, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                val hint = if (draft.afterMeal == EVERY_MEAL) texts.everyMealHint else texts.afterMealHint
+                Text(hint, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }

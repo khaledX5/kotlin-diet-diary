@@ -5,19 +5,16 @@ import io.github.khaledx5.kalteh.domain.Client
 import io.github.khaledx5.kalteh.domain.DayLog
 import io.github.khaledx5.kalteh.domain.Diary
 import io.github.khaledx5.kalteh.domain.DoctorRef
-import io.github.khaledx5.kalteh.domain.DoseLog
-import io.github.khaledx5.kalteh.domain.DoseUnit
 import io.github.khaledx5.kalteh.domain.Language
 import io.github.khaledx5.kalteh.domain.MealLog
 import io.github.khaledx5.kalteh.domain.Practice
 import io.github.khaledx5.kalteh.domain.Role
 import io.github.khaledx5.kalteh.domain.Rules
 import io.github.khaledx5.kalteh.domain.SentPlan
-import io.github.khaledx5.kalteh.domain.Settings
 import io.github.khaledx5.kalteh.domain.SharedDays
+import io.github.khaledx5.kalteh.domain.Sleep
 import io.github.khaledx5.kalteh.domain.Subscription
 import io.github.khaledx5.kalteh.domain.Texts
-import io.github.khaledx5.kalteh.domain.Tracking
 import io.github.khaledx5.kalteh.domain.checkedPlan
 import io.github.khaledx5.kalteh.domain.daysLeft
 import io.github.khaledx5.kalteh.domain.defaultPlan
@@ -117,15 +114,15 @@ class DoctorTest {
     }
 
     @Test
-    fun `the days go back to the doctor without medicines, under the right client`() {
-        val dose = DoseLog("m", "دوا", 1.0, DoseUnit.TABLET, "2026-12-23T09:00")
+    fun `the days go back to the doctor without sleep, under the right client`() {
+        val sleep = Sleep("23:15", "07:45")
         val mine = newDiary().withSentPlan(mona.sentPlan("د. سارة", today), today)
-            .withDay(today.minusDays(2)) { log(80.0, listOf("breakfast")).copy(doses = mapOf("d" to dose)) }
+            .withDay(today.minusDays(2)) { log(80.0, listOf("breakfast")).copy(sleep = listOf(sleep)) }
             .withDay(today) { log(79.0) }
         assertEquals(DoctorRef("د. سارة", "منى", "id-1"), mine.doctor)
         assertEquals(Role.FOLLOWER, mine.settings.role)
         val text = sharedDaysText(mine.sharedDays(today.minusDays(6), today, today, now)!!)
-        assertFalse("دوا" in text)
+        assertFalse("23:15" in text)
         val shared = readSharedDays(text, texts, today).getOrThrow()
         assertEquals("id-1" to "منى", shared.clientId to shared.client)
         assertEquals("from the first logged day, with the empty one between", 3, shared.days.size)
@@ -150,12 +147,11 @@ class DoctorTest {
     }
 
     @Test
-    fun `opening the same link twice keeps the plan before it, and food is followed from then on`() {
-        val mine = Diary(settings = Settings(tracking = Tracking.MEDICINE))
+    fun `opening the same link twice keeps the plan before it`() {
+        val mine = Diary()
         val sent = mona.sentPlan("", today)
         val twice = mine.withSentPlan(sent, today).withSentPlan(sent, today)
         assertEquals(defaultPlan, twice.previousPlan)
-        assertEquals(Tracking.BOTH, twice.settings.tracking)
     }
 
     @Test

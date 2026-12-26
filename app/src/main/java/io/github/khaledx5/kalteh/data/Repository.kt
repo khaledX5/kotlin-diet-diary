@@ -11,16 +11,10 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /** The one copy of a value in the process: the screens and the reminders change the same one. */
-class Repository<T>(
-    loaded: Loaded<T>,
-    private val save: (T) -> Unit,
-    private val onChange: (T) -> Unit = {},
-    /** What always has to hold, for the loaded value and after every change. */
-    private val rule: (T) -> T = { it },
-) {
+class Repository<T>(loaded: Loaded<T>, private val save: (T) -> Unit, private val onChange: (T) -> Unit = {}) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val lock = Any()
-    private val _state = MutableStateFlow(rule(loaded.value))
+    private val _state = MutableStateFlow(loaded.value)
     private val _saveFailed = MutableStateFlow(false)
     val state = _state.asStateFlow()
     val wasDamaged = loaded.damaged
@@ -30,7 +24,7 @@ class Repository<T>(
 
     /** The returned job ends when the change is on the disk. */
     fun change(edit: (T) -> T): Job {
-        _state.update { rule(edit(it)) }
+        _state.update(edit)
         return scope.launch {
             // Always writes the newest state, so late writes cannot go back in time.
             synchronized(lock) {

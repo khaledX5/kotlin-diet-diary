@@ -27,7 +27,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import io.github.khaledx5.kalteh.BuildConfig
 import io.github.khaledx5.kalteh.domain.Diary
 import io.github.khaledx5.kalteh.domain.EntryState
 import io.github.khaledx5.kalteh.domain.Hours
@@ -93,7 +92,7 @@ fun ReportScreen(diary: Diary, date: LocalDate, today: LocalDate, onDate: (Local
                 }
             }
             if (report.summary.isNotEmpty()) Section(report.title) { report.summary.forEach { Text(it) } }
-            if (BuildConfig.FULL && first != last && !someHours) SendDaysSection(model, diary, first, last, today)
+            if (first != last && !someHours) SendDaysSection(model, diary, first, last, today)
             report.days.forEach { DayCard(it) }
         }
         ShareBar(report, model::tell)

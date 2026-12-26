@@ -4,15 +4,17 @@ import android.app.Application
 import android.content.Intent
 import android.content.IntentSender
 import android.net.Uri
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import io.github.khaledx5.kalteh.BuildConfig
 import io.github.khaledx5.kalteh.data.Cloud
 import io.github.khaledx5.kalteh.data.readSmallFile
 import io.github.khaledx5.kalteh.data.writeSentFile
+import io.github.khaledx5.kalteh.domain.BellyLine
 import io.github.khaledx5.kalteh.domain.Client
 import io.github.khaledx5.kalteh.domain.DayLog
 import io.github.khaledx5.kalteh.domain.Diary
+import io.github.khaledx5.kalteh.domain.Place
 import io.github.khaledx5.kalteh.domain.Plan
 import io.github.khaledx5.kalteh.domain.Practice
 import io.github.khaledx5.kalteh.domain.Role
@@ -61,6 +63,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val diaries = app.kaltEh.diaries
     private val practices = app.kaltEh.practices
     private val accounts = app.kaltEh.accounts
+    private val places = app.kaltEh.places
     private val google = app.kaltEh.google
     private val accountSync = app.kaltEh.sync
     private val _signingIn = MutableStateFlow(false)
@@ -80,6 +83,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val practice = practices.state
     val account = accounts.state
     val sync = accountSync.state
+
+    /** Where the app was left. Only read when a side opens, and written as the user moves. */
+    val place get() = places.state.value
+
+    fun keepPlace(edit: (Place) -> Place) {
+        if (edit(place) != place) places.change(edit)
+    }
 
     /** From the tap until Google's answer. */
     val signingIn = _signingIn.asStateFlow()
@@ -172,6 +182,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun photoFile(kind: PhotoKind) = File(getApplication<Application>().filesDir, kind.path)
 
+    /** Measures that are typed and not saved, by their day. They outlive a look at another page. */
+    val bellyDrafts = mutableStateMapOf<LocalDate, Map<BellyLine, Double>>()
+
     fun tell(text: String?) = _message.update { text }
 
     fun change(edit: (Diary) -> Diary) {
@@ -215,9 +228,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val text = withContext(Dispatchers.IO) { getApplication<Application>().readSmallFile(uri) }.orEmpty()
         when {
             clientId == null && !isSharedDays(text) -> readPlanFile(text, texts).offer { Incoming.NewPlan(it) }
-
-            // The store build has no coach's side, so it knows plans only.
-            !BuildConfig.FULL -> tell(texts.notPlanFile)
 
             diary.value.settings.role != Role.DOCTOR -> tell(texts.doctor.doctorsOnly)
 

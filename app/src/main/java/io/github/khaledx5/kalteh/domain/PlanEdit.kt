@@ -25,6 +25,24 @@ fun Plan.withFittingGap(): Plan {
     )
 }
 
+/** Adds [food] to one part of a meal. A part that has one of that name already keeps it as it is. */
+fun Plan.withFoodIn(mealId: String, variantId: String, slotId: String, food: Food) = copy(
+    meals = meals.map { meal ->
+        if (meal.id != mealId) return@map meal
+        meal.copy(
+            variants = meal.variants.map { variant ->
+                if (variant.id != variantId) return@map variant
+                variant.copy(
+                    slots = variant.slots.map { slot ->
+                        val isNew = slot.id == slotId && slot.options.none { it.name.trim() == food.name.trim() }
+                        if (isNew) slot.copy(options = slot.options + food) else slot
+                    },
+                )
+            },
+        )
+    },
+)
+
 /** Adds [meal], or puts it in the place of the one with its id. */
 fun Plan.withMeal(meal: Meal): Plan = if (meals.any { it.id == meal.id }) {
     copy(meals = meals.map { if (it.id == meal.id) meal else it }).inOrder()
@@ -42,7 +60,7 @@ fun Diary.withPlan(plan: Plan, today: LocalDate): Diary {
     val names = this.plan.meals.associate { it.id to it.name }
     val moved = reminders.map { reminder ->
         val mealId = reminder.afterMeal
-        if (mealId == null || plan.meals.any { it.id == mealId }) return@map reminder
+        if (mealId == null || mealId == EVERY_MEAL || plan.meals.any { it.id == mealId }) return@map reminder
         val same = plan.meals.find { it.name == names[mealId] }
         if (same == null) reminder.copy(on = false) else reminder.copy(afterMeal = same.id)
     }
@@ -60,10 +78,9 @@ fun Diary.withSentPlan(sent: SentPlan, today: LocalDate): Diary {
     val from = DoctorRef(sent.doctor, sent.client, sent.clientId).takeIf { sent.clientId.isNotEmpty() }
     // The same link again must not push out the plan before it.
     val followed = if (sent.plan.withAddedByHand(plan) == plan) this else withNewPlan(sent.plan, today)
-    val tracking = if (settings.tracking.food) settings.tracking else Tracking.BOTH
     return followed.copy(
         doctor = from ?: doctor,
-        settings = settings.copy(role = Role.FOLLOWER, tracking = tracking),
+        settings = settings.copy(role = Role.FOLLOWER),
     )
 }
 

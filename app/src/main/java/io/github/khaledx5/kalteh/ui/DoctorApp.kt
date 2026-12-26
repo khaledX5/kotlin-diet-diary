@@ -16,6 +16,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -45,16 +46,20 @@ fun DoctorApp(model: AppViewModel) {
     val practice by model.practice.collectAsStateWithLifecycle()
     val incoming by model.incoming.collectAsStateWithLifecycle()
     var today by remember { mutableStateOf(LocalDate.now()) }
-    var tab by rememberSaveable { mutableIntStateOf(CLIENTS_TAB) }
-    var clientId by rememberSaveable { mutableStateOf<String?>(null) }
+    var tab by rememberSaveable { mutableIntStateOf(model.place.coachTab) }
+    var clientId by rememberSaveable { mutableStateOf(model.place.clientId) }
     var formId by rememberSaveable { mutableStateOf<String?>(null) }
-    var readyId by rememberSaveable { mutableStateOf<String?>(null) }
+    var readyId by rememberSaveable { mutableStateOf(model.place.readyId) }
     var mealId by rememberSaveable { mutableStateOf<String?>(null) }
     val snack = rememberMessages(model)
     val pages = rememberSaveableStateHolder()
     LifecycleResumeEffect(Unit) {
         today = LocalDate.now()
         onPauseOrDispose { }
+    }
+
+    LaunchedEffect(tab, clientId, readyId) {
+        model.keepPlace { it.copy(coachTab = tab, clientId = clientId, readyId = readyId) }
     }
 
     val arrived = incoming as? Incoming.NewPlan

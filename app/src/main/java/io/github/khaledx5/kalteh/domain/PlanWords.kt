@@ -2,7 +2,7 @@ package io.github.khaledx5.kalteh.domain
 
 /** English for the names and amounts of the built-in plan. */
 internal val englishPlanWords = mapOf(
-    "حضّر الغدا" to "Prepare lunch",
+    "حضّر الغدا" to "Prepare lunch", "معاد الوجبة الجاية" to "Time for the next meal",
     "معلقة سكر أو عسل" to "Spoon of sugar or honey", "سوبر ماركت" to "Snack from a shop",
     "حاجة بره النظام" to "Off the plan",
     // Meals and their kinds

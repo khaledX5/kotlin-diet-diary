@@ -17,8 +17,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.github.khaledx5.kalteh.R
 import io.github.khaledx5.kalteh.domain.Diary
+import io.github.khaledx5.kalteh.domain.MealLog
 import io.github.khaledx5.kalteh.domain.diaryTime
 import io.github.khaledx5.kalteh.domain.ownMealLog
+import io.github.khaledx5.kalteh.domain.readSpokenFoods
 import io.github.khaledx5.kalteh.domain.usualOwnFoods
 import io.github.khaledx5.kalteh.domain.usualOwnNames
 import io.github.khaledx5.kalteh.domain.usualOwnNotes
@@ -39,32 +41,49 @@ fun OwnMealScreen(model: AppViewModel, diary: Diary, date: LocalDate, id: String
     var foods by remember { mutableStateOf(saved?.foods.orEmpty().associate { it.name to it.count }) }
     val usualNotes = remember { diary.usualOwnNotes(date) }
     var note by remember { mutableStateOf(saved?.notes?.firstOrNull()?.text.orEmpty()) }
+    var heard by remember { mutableStateOf<Heard?>(null) }
     var typed by remember { mutableStateOf("") }
     var time by remember {
         mutableStateOf(saved?.let { LocalDateTime.parse(it.time) } ?: diaryTime(date, LocalTime.now()))
     }
     val withTyped = typed.trim().let { if (it.isEmpty()) foods else foods + (it to (foods[it] ?: 0) + 1) }
+    var confirming by remember { mutableStateOf<MealLog?>(null) }
+    var deleting by remember { mutableStateOf<MealLog?>(null) }
+    confirming?.let { log ->
+        SaveMealDialog(log, isPlanned = false, { confirming = null }) {
+            model.changeDay(date) { it.copy(meals = it.meals + (id to log)) }
+            onDone()
+        }
+    }
+    deleting?.let { log ->
+        DeleteLogDialog(log, { deleting = null }) {
+            model.changeDay(date) { it.copy(meals = it.meals - id) }
+            onDone()
+        }
+    }
     FormScreen(
         name.ifBlank { texts.snack },
         onDone,
         withTyped.isNotEmpty(),
         {
             // A food still in the field was meant to be saved too.
-            val log = ownMealLog(name.trim().ifEmpty { texts.snack }, withTyped, time.toString(), note)
-            model.changeDay(date) { it.copy(meals = it.meals + (id to log)) }
-            onDone()
+            confirming = ownMealLog(name.trim().ifEmpty { texts.snack }, withTyped, time.toString(), note)
         },
         texts.deleteMeal.takeIf { saved != null },
-        {
-            model.changeDay(date) { it.copy(meals = it.meals - id) }
-            onDone()
-        },
+        { deleting = saved },
         art = titleArt(null, ownMealLog(name, foods, time.toString()).foods),
     ) {
         Section(texts.mealName) {
             OutlinedTextField(name, { name = it }, Modifier.fillMaxWidth(), singleLine = true)
             Choices(names, names.indexOf(name)) { name = names[it] }
         }
+        VoiceButton(model, heard, Modifier.fillMaxWidth()) { guesses ->
+            val said = guesses.first()
+            val spoken = readSpokenFoods(said, usual)
+            foods = foods + spoken.mapValues { (food, count) -> (foods[food] ?: 0) + count }
+            heard = Heard(said, spoken.isNotEmpty())
+        }
+        heard?.let { HeardCard(it) }
         Section(texts.whatWasIt) {
             foods.forEach { (food, count) ->
                 Stepper(food, "$count") {

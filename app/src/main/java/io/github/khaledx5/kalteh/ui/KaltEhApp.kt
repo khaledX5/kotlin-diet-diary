@@ -34,12 +34,12 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import io.github.khaledx5.kalteh.BuildConfig
 import io.github.khaledx5.kalteh.R
 import io.github.khaledx5.kalteh.domain.Role
 import io.github.khaledx5.kalteh.domain.Texts
 import io.github.khaledx5.kalteh.domain.diaryDate
 import io.github.khaledx5.kalteh.domain.isOwnMeal
+import io.github.khaledx5.kalteh.domain.openedAt
 import java.time.LocalDate
 import java.time.LocalDateTime
 
@@ -69,21 +69,12 @@ private fun Sides(model: AppViewModel) {
     val account by model.account.collectAsStateWithLifecycle()
     GoogleScreen(model)
     TwoCopiesDialog(model)
-    // The store build has one side, so there is no question about it. A coach's backup keeps its role for the full app.
-    val onlyFollows = !BuildConfig.FULL && diary.settings.role == null && account.chosen
-    LaunchedEffect(onlyFollows) {
-        if (onlyFollows) model.change { it.copy(settings = it.settings.copy(role = Role.FOLLOWER)) }
-    }
     when {
-        BuildConfig.FULL && diary.settings.role == Role.DOCTOR -> DoctorApp(model)
+        diary.settings.role == Role.DOCTOR -> DoctorApp(model)
 
         // Whoever opens a plan that was sent follows it, so there is nothing to ask.
         diary.settings.role == null && incoming == null ->
-            when {
-                !account.chosen -> SignInScreen(model)
-                BuildConfig.FULL -> RoleScreen(model)
-                else -> MainScreens(model)
-            }
+            if (account.chosen) RoleScreen(model) else SignInScreen(model)
 
         else -> MainScreens(model)
     }
@@ -117,14 +108,14 @@ private fun MainScreens(model: AppViewModel) {
     val diary by model.diary.collectAsStateWithLifecycle()
     val incoming by model.incoming.collectAsStateWithLifecycle()
     val arrived = incoming as? Incoming.NewPlan
-    var today by remember { mutableStateOf(diaryDate(LocalDateTime.now())) }
-    var dateText by rememberSaveable { mutableStateOf(today.toString()) }
-    var tab by rememberSaveable { mutableStateOf(0) }
-    var mealId by rememberSaveable { mutableStateOf<String?>(null) }
-    var planMealId by rememberSaveable { mutableStateOf<String?>(null) }
-    var medicineId by rememberSaveable { mutableStateOf<String?>(null) }
-    var reminderId by rememberSaveable { mutableStateOf<String?>(null) }
-    var bodyOpen by rememberSaveable { mutableStateOf(false) }
+    val left = remember { model.place.openedAt(LocalDateTime.now()) }
+    var today by remember { mutableStateOf(LocalDate.parse(left.today)) }
+    var dateText by rememberSaveable { mutableStateOf(left.date) }
+    var tab by rememberSaveable { mutableStateOf(left.tab) }
+    var mealId by rememberSaveable { mutableStateOf(left.mealId) }
+    var planMealId by rememberSaveable { mutableStateOf(left.planMealId) }
+    var reminderId by rememberSaveable { mutableStateOf(left.reminderId) }
+    var bodyOpen by rememberSaveable { mutableStateOf(left.bodyOpen) }
     val date = LocalDate.parse(dateText)
     val snack = rememberMessages(model)
     val todayScroll = rememberScrollState()
@@ -139,10 +130,22 @@ private fun MainScreens(model: AppViewModel) {
         }
         onPauseOrDispose { }
     }
+    LaunchedEffect(today, dateText, tab, mealId, planMealId, reminderId, bodyOpen) {
+        model.keepPlace {
+            it.copy(
+                tab = tab,
+                date = dateText,
+                today = today.toString(),
+                mealId = mealId,
+                planMealId = planMealId,
+                reminderId = reminderId,
+                bodyOpen = bodyOpen,
+            )
+        }
+    }
     val close = {
         mealId = null
         planMealId = null
-        medicineId = null
         reminderId = null
         bodyOpen = false
     }
@@ -150,10 +153,9 @@ private fun MainScreens(model: AppViewModel) {
     val meal = diary.plan.meals.find { it.id == mealId }
     val ownMeal = mealId?.takeIf(::isOwnMeal)
     val planMeal = planMealId
-    val medicine = medicineId
     val reminder = reminderId
     val pageOpen = arrived != null ||
-        meal != null || ownMeal != null || planMeal != null || medicine != null || reminder != null || bodyOpen
+        meal != null || ownMeal != null || planMeal != null || reminder != null || bodyOpen
     BackHandler(pageOpen || tab != 0) { if (pageOpen) close() else tab = 0 }
     Scaffold(
         snackbarHost = { SnackbarHost(snack) },
@@ -180,8 +182,6 @@ private fun MainScreens(model: AppViewModel) {
 
                     planMeal != null -> PlanMealScreen(diary.plan, planMeal, { model.editPlan(today, it) }, close)
 
-                    medicine != null -> MedicineScreen(model, diary, medicine, date, close)
-
                     reminder != null -> ReminderScreen(model, diary, reminder, close)
 
                     bodyOpen -> BodyScreen(model, diary, date, today, close)
@@ -193,7 +193,6 @@ private fun MainScreens(model: AppViewModel) {
                         today,
                         { dateText = it.toString() },
                         { mealId = it },
-                        { medicineId = it },
                         { bodyOpen = true },
                         { tab = PLAN_TAB },
                         todayScroll,
@@ -203,7 +202,7 @@ private fun MainScreens(model: AppViewModel) {
 
                     tab == 2 -> AnalysisScreen(diary, today, model::change) { bodyOpen = true }
 
-                    tab == PLAN_TAB -> PlanScreen(model, diary, today, { medicineId = it }) { planMealId = it }
+                    tab == PLAN_TAB -> PlanScreen(model, diary, today) { planMealId = it }
 
                     else -> SettingsScreen(diary, model::change, { reminderId = it }) { AccountSection(model) }
                 }

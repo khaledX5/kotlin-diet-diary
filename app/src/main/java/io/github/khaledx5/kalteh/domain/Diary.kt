@@ -52,9 +52,10 @@ data class DayLog(
     val extras: List<Extra> = emptyList(),
     val weight: Double? = null,
     val note: String = "",
-    val doses: Map<String, DoseLog> = emptyMap(),
     val sleep: List<Sleep> = emptyList(),
     val body: Map<BodyValue, Double> = emptyMap(),
+    /** Around the belly, in centimeters. */
+    val belly: Map<BellyLine, Double> = emptyMap(),
 )
 
 /** The doctor of the plan in use, and how that doctor knows this user. */
@@ -74,7 +75,6 @@ data class Diary(
     val days: Map<String, DayLog> = emptyMap(),
     val checkupDay: DayOfWeek? = null,
     val settings: Settings = Settings(),
-    val medicines: List<Medicine> = emptyList(),
     val reminders: List<Reminder> = defaultReminders,
     /** The user's own calories for one of a food, by [Eaten.key]. */
     val calories: Map<String, Int> = emptyMap(),
@@ -108,13 +108,19 @@ val Diary.texts get() = Texts.of(settings.language)
 
 const val CUP_LITERS = 0.25
 const val DAY_STARTS_AT_HOUR = 5L
+private const val NEXT_DAY_OPENS_AT_HOUR = 12
 
 /** Dinner is after midnight, so the diary day turns at 5 in the morning. */
 fun diaryDate(now: LocalDateTime): LocalDate = now.minusHours(DAY_STARTS_AT_HOUR).toLocalDate()
 
+/** The newest day that can be opened: from noon on, the next one can be filled in ahead. */
+fun lastOpenDate(now: LocalDateTime): LocalDate {
+    val today = diaryDate(now)
+    return if (now < today.atTime(NEXT_DAY_OPENS_AT_HOUR, 0)) today else today.plusDays(1)
+}
+
 /** What the sheet's rules say about [date] right now. */
 fun warnings(diary: Diary, date: LocalDate): List<String> {
-    if (!diary.settings.tracking.food) return emptyList()
     val texts = diary.texts
     val rules = diary.plan.rules
     val day = diary.day(date)

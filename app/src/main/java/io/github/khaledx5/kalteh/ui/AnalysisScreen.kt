@@ -70,7 +70,6 @@ fun AnalysisScreen(diary: Diary, today: LocalDate, onChange: ((Diary) -> Diary) 
     } else {
         diary.period(kind, date.moved(kind, -1)).let { (a, b) -> analysis(diary, a, b, today, hours).average }
     }
-    val food = diary.settings.tracking.food
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         Arrangement.spacedBy(12.dp),
@@ -87,22 +86,18 @@ fun AnalysisScreen(diary: Diary, today: LocalDate, onChange: ((Diary) -> Diary) 
                 date = minOf(date.moved(kind, it), today)
             }
         }
-        if (food) {
-            Choices(listOf(texts.wholeDay, texts.someHours), if (someHours) 1 else 0) { someHours = it == 1 }
-            if (someHours) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TimeButton(texts.mealFrom, start, Modifier.weight(1f)) { start = it }
-                    TimeButton(texts.mealTo, end, Modifier.weight(1f)) { end = it }
-                }
+        Choices(listOf(texts.wholeDay, texts.someHours), if (someHours) 1 else 0) { someHours = it == 1 }
+        if (someHours) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TimeButton(texts.mealFrom, start, Modifier.weight(1f)) { start = it }
+                TimeButton(texts.mealTo, end, Modifier.weight(1f)) { end = it }
             }
         }
         WeightSection(result)
-        if (food) {
-            val burned = diary.burnedCalories(last).takeIf { hours == null }
-            EatenSection(result, before, burned, hours)
-            if (hours == null) BurnedSection(diary, burned, result.average, onChange, onBody)
-            key(first, last, hours) { FoodCaloriesSection(diary, result, onChange) }
-        }
+        val burned = diary.burnedCalories(last).takeIf { hours == null }
+        EatenSection(result, before, burned, hours)
+        if (hours == null) BurnedSection(diary, burned, result.average, onChange, onBody)
+        key(first, last, hours) { FoodCaloriesSection(diary, result, onChange) }
     }
 }
 
